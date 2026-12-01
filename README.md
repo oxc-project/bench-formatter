@@ -48,8 +48,8 @@ node ./bench-full-features/bench.mjs
 ## Versions
 
 - **Prettier**: 3.10.1
-- **Biome**: 2.6.7
-- **Oxfmt**: 0.80.0
+- **Biome**: 2.6.9
+- **Oxfmt**: 0.81.0
 
 ## Results
 
@@ -65,32 +65,32 @@ Target: TypeScript compiler parser.ts (~540KB)
 - Copy original before each run
 
 Benchmark 1: prettier
-  Time (mean ± σ):     809.0 ms ±  11.1 ms    [User: 1547.3 ms, System: 176.5 ms]
-  Range (min … max):   796.9 ms … 827.0 ms    5 runs
+  Time (mean ± σ):      1.091 s ±  0.090 s    [User: 2.029 s, System: 0.188 s]
+  Range (min … max):    1.038 s …  1.250 s    5 runs
 
 Benchmark 2: prettier+oxc-parser
-  Time (mean ± σ):     549.3 ms ±   3.7 ms    [User: 842.7 ms, System: 103.2 ms]
-  Range (min … max):   542.9 ms … 552.7 ms    5 runs
+  Time (mean ± σ):     704.4 ms ±   7.8 ms    [User: 1086.8 ms, System: 120.3 ms]
+  Range (min … max):   693.1 ms … 712.6 ms    5 runs
 
 Benchmark 3: biome
-  Time (mean ± σ):      94.8 ms ±   1.0 ms    [User: 68.0 ms, System: 30.8 ms]
-  Range (min … max):    93.7 ms …  96.0 ms    5 runs
+  Time (mean ± σ):     107.6 ms ±   0.7 ms    [User: 71.5 ms, System: 41.5 ms]
+  Range (min … max):   106.6 ms … 108.3 ms    5 runs
 
 Benchmark 4: oxfmt
-  Time (mean ± σ):      56.4 ms ±   1.0 ms    [User: 37.0 ms, System: 21.2 ms]
-  Range (min … max):    55.5 ms …  58.0 ms    5 runs
+  Time (mean ± σ):      71.1 ms ±   1.4 ms    [User: 48.3 ms, System: 25.6 ms]
+  Range (min … max):    69.3 ms …  72.8 ms    5 runs
 
 Summary
   oxfmt ran
-    1.68 ± 0.04 times faster than biome
-    9.75 ± 0.19 times faster than prettier+oxc-parser
-   14.36 ± 0.33 times faster than prettier
+    1.51 ± 0.03 times faster than biome
+    9.91 ± 0.22 times faster than prettier+oxc-parser
+   15.35 ± 1.30 times faster than prettier
 
 Memory Usage:
-  prettier: 247.9 MB (min: 238.3 MB, max: 256.6 MB)
-  prettier+oxc-parser: 180.8 MB (min: 180.1 MB, max: 181.9 MB)
-  biome: 48.0 MB (min: 47.9 MB, max: 48.2 MB)
-  oxfmt: 91.6 MB (min: 91.5 MB, max: 91.6 MB)
+  prettier: 247.2 MB (min: 238.5 MB, max: 252.5 MB)
+  prettier+oxc-parser: 183.3 MB (min: 182.6 MB, max: 184.3 MB)
+  biome: 50.5 MB (min: 50.3 MB, max: 50.6 MB)
+  oxfmt: 94.8 MB (min: 94.6 MB, max: 95.0 MB)
 
 Large single file benchmark complete!
 
@@ -104,32 +104,32 @@ Target: Outline repository (js/ts/tsx only)
 - Git reset before each run
 
 Benchmark 1: prettier
-  Time (mean ± σ):     15.722 s ±  0.488 s    [User: 27.731 s, System: 0.915 s]
-  Range (min … max):   14.913 s … 16.483 s    10 runs
+  Time (mean ± σ):     20.952 s ±  0.356 s    [User: 34.631 s, System: 0.917 s]
+  Range (min … max):   20.552 s … 21.634 s    10 runs
 
 Benchmark 2: prettier+oxc-parser
-  Time (mean ± σ):     11.005 s ±  0.169 s    [User: 15.062 s, System: 0.611 s]
-  Range (min … max):   10.803 s … 11.306 s    10 runs
+  Time (mean ± σ):     16.324 s ±  0.409 s    [User: 22.290 s, System: 0.852 s]
+  Range (min … max):   15.789 s … 17.062 s    10 runs
 
 Benchmark 3: biome
-  Time (mean ± σ):     768.1 ms ±  79.2 ms    [User: 2325.3 ms, System: 325.6 ms]
-  Range (min … max):   722.1 ms … 950.3 ms    10 runs
+  Time (mean ± σ):     985.6 ms ±  99.8 ms    [User: 2951.0 ms, System: 454.5 ms]
+  Range (min … max):   929.3 ms … 1196.8 ms    10 runs
 
 Benchmark 4: oxfmt
-  Time (mean ± σ):     258.6 ms ±  32.1 ms    [User: 637.6 ms, System: 181.8 ms]
-  Range (min … max):   244.9 ms … 349.5 ms    10 runs
+  Time (mean ± σ):     355.6 ms ±   3.7 ms    [User: 916.6 ms, System: 292.0 ms]
+  Range (min … max):   352.7 ms … 365.7 ms    10 runs
 
 Summary
   oxfmt ran
-    2.97 ± 0.48 times faster than biome
-   42.55 ± 5.32 times faster than prettier+oxc-parser
-   60.79 ± 7.77 times faster than prettier
+    2.77 ± 0.28 times faster than biome
+   45.91 ± 1.24 times faster than prettier+oxc-parser
+   58.93 ± 1.17 times faster than prettier
 
 Memory Usage:
-  prettier: 459.9 MB (min: 395.0 MB, max: 579.7 MB)
-  prettier+oxc-parser: 295.8 MB (min: 268.5 MB, max: 319.7 MB)
-  biome: 186.4 MB (min: 185.9 MB, max: 186.8 MB)
-  oxfmt: 131.9 MB (min: 128.4 MB, max: 135.0 MB)
+  prettier: 425.3 MB (min: 401.0 MB, max: 462.6 MB)
+  prettier+oxc-parser: 278.3 MB (min: 260.4 MB, max: 308.5 MB)
+  biome: 192.1 MB (min: 191.6 MB, max: 192.8 MB)
+  oxfmt: 132.6 MB (min: 124.2 MB, max: 141.1 MB)
 
 JS/TS (no embedded) benchmark complete!
 
@@ -143,20 +143,20 @@ Target: Storybook repository (mixed with embedded languages)
 - Git reset before each run
 
 Benchmark 1: prettier+oxc-parser
-  Time (mean ± σ):     42.828 s ±  0.185 s    [User: 54.520 s, System: 2.466 s]
-  Range (min … max):   42.616 s … 42.955 s    3 runs
+  Time (mean ± σ):     61.744 s ±  0.871 s    [User: 79.106 s, System: 3.214 s]
+  Range (min … max):   61.157 s … 62.744 s    3 runs
 
 Benchmark 2: oxfmt
-  Time (mean ± σ):      3.600 s ±  0.061 s    [User: 12.422 s, System: 1.122 s]
-  Range (min … max):    3.543 s …  3.665 s    3 runs
+  Time (mean ± σ):      4.731 s ±  0.056 s    [User: 16.509 s, System: 1.521 s]
+  Range (min … max):    4.674 s …  4.787 s    3 runs
 
 Summary
   oxfmt ran
-   11.90 ± 0.21 times faster than prettier+oxc-parser
+   13.05 ± 0.24 times faster than prettier+oxc-parser
 
 Memory Usage:
-  prettier+oxc-parser: 1310.9 MB (min: 1309.7 MB, max: 1312.6 MB)
-  oxfmt: 815.4 MB (min: 794.5 MB, max: 828.2 MB)
+  prettier+oxc-parser: 1316.0 MB (min: 1315.7 MB, max: 1316.4 MB)
+  oxfmt: 797.6 MB (min: 772.8 MB, max: 828.7 MB)
 
 Mixed (embedded) benchmark complete!
 
@@ -170,20 +170,20 @@ Target: Continue repository (full features)
 - Git reset before each run
 
 Benchmark 1: prettier+oxc-parser
-  Time (mean ± σ):     25.202 s ±  0.365 s    [User: 33.569 s, System: 2.000 s]
-  Range (min … max):   24.796 s … 25.502 s    3 runs
+  Time (mean ± σ):     34.994 s ±  0.857 s    [User: 46.115 s, System: 2.688 s]
+  Range (min … max):   34.076 s … 35.772 s    3 runs
 
 Benchmark 2: oxfmt
-  Time (mean ± σ):      2.560 s ±  0.049 s    [User: 8.857 s, System: 0.777 s]
-  Range (min … max):    2.528 s …  2.617 s    3 runs
+  Time (mean ± σ):      3.355 s ±  0.080 s    [User: 11.681 s, System: 0.964 s]
+  Range (min … max):    3.305 s …  3.447 s    3 runs
 
 Summary
   oxfmt ran
-    9.84 ± 0.24 times faster than prettier+oxc-parser
+   10.43 ± 0.36 times faster than prettier+oxc-parser
 
 Memory Usage:
-  prettier+oxc-parser: 606.7 MB (min: 573.3 MB, max: 656.3 MB)
-  oxfmt: 795.4 MB (min: 784.1 MB, max: 811.0 MB)
+  prettier+oxc-parser: 620.9 MB (min: 569.6 MB, max: 715.8 MB)
+  oxfmt: 770.3 MB (min: 765.5 MB, max: 779.8 MB)
 
 Full features benchmark complete!
 
