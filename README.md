@@ -34,7 +34,9 @@ minus the ones any compared tool fails to format ([`excludes/`](./excludes)).
 - "Files oxfmt sent to Prettier" comes from oxfmt's own tracing (`OXC_LOG`)
 - oxfmt releases are compared by instructions executed, which heat and clock speed do not move,
   so older releases get fewer runs and no pause.
-  They still vary by 1 to 4% between runs (JIT, GC and threads; see ±), so smaller changes may be noise
+  How much they still vary between runs (±) depends on how much JavaScript runs:
+  about 0% on large corpora oxfmt formats in Rust, 1 to 2% on small ones (Node.js's startup),
+  and up to 5% where oxfmt hands files to Prettier
 
 ## Notes
 
