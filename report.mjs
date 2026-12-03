@@ -14,6 +14,7 @@ const time = (s) =>
     : s < 1
       ? `${(s * 1e3).toFixed(0)} ms`
       : `${s.toFixed(2)} s`;
+const n = (x) => x.toLocaleString("en-US");
 const mb = (b) => `${(b / 2 ** 20).toFixed(0)} MB`;
 const warn = (r) => (r.failures ? " ⚠️" : "");
 const cell = (r, f) => (r ? `${f(r)}${warn(r)}` : "-");
@@ -27,7 +28,6 @@ const byTool = (scenarios, tools, f) =>
     ["Scenario", ...tools.map(name)],
     scenarios.map((s) => [s.title, ...tools.map((t) => cell(s.results[t], f))]),
   );
-// With σ relative to the median, where there are 2 runs or more
 // What each tool starts, which its startup mostly comes down to
 const RUNS_AS = {
   prettier: "Node.js",
@@ -67,7 +67,6 @@ export function merge(runs) {
 export function render({ meta, scenarios }) {
   const out = [];
   const v = meta.versions;
-  const n = (x) => x.toLocaleString("en-US");
   out.push(
     `${meta.date} · ${meta.cpu} · ${meta.os} · Node.js ${meta.node}`,
     "",
@@ -82,11 +81,18 @@ export function render({ meta, scenarios }) {
       ["Scenario", "Files from", "Files", "Languages", "Sent to Prettier", "Notes"],
       scenarios.map((s) => {
         // The 4 most common, then the rest
-        const langs = Object.entries(s.languages ?? {}).sort((a, b) => b[1] - a[1]);
+        const langs = Object.entries(s.languages).sort((a, b) => b[1] - a[1]);
         const shown = langs.slice(0, 4).map(([ext, c]) => `${ext} ${n(c)}`);
         if (langs.length > 4) shown.push(`${langs.length - 4} more`);
         const at = `[${s.repo}@${s.sha.slice(0, 7)}](https://github.com/${s.repo}/tree/${s.sha})`;
-        return [s.title, at, n(s.files), shown.join(" · "), n(s.delegated), s.note ?? ""];
+        return [
+          s.title,
+          at,
+          n(langs.reduce((a, [, c]) => a + c, 0)),
+          shown.join(" · "),
+          n(s.delegated),
+          s.note ?? "",
+        ];
       }),
       2,
     ),

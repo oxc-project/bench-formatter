@@ -56,7 +56,7 @@ Nested configs, as tested:
 
 ### Adding a scenario
 
-1. Add an entry to `SCENARIOS` in `config.mjs` (`repo`, `sha`, `exts` or `files`, optional `config`, `reference`, `patch`)
+1. Add an entry to `SCENARIOS` in `config.mjs` (`name`, `title`, `repo`, `sha`, `exts` or `files`, optional `note`, `ignore`, `stdin`, `config`, `reference`, `patch`; see the comment above it)
 2. `node setup.mjs --refresh-excludes <name>` and commit `excludes/<name>.txt`
 
 ## External Tool Requirements

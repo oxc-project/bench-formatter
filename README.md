@@ -16,6 +16,8 @@ minus the ones any compared tool fails to format ([`excludes/`](./excludes)).
 ## Method
 
 - Every tool formats a fresh copy of the corpus in place: hyperfine restores it before each run
+- A first run per tool warms up and sets how many runs fit in the time budget;
+  where one run is already past it, that first run is the first round's
 - After each run, `sync` and a pause as long as the run (up to 20 s), so a run's writes and heat do not slow down the next one
 - On CI, each scenario runs on its own runner: compare tools within a scenario, not across them
 - Each tool runs on its own, in an order that rotates between rounds

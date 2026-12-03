@@ -5,6 +5,8 @@
 // - Each tool formats a fresh copy of the corpus in place (`--prepare` restores it)
 // - After each run: `sync`, then sleep as long as the run took (capped), so writes and heat do not leak into the next run
 //   (not for older oxfmt releases: they are compared by instructions, see `OLDER_RUNS`)
+// - First, one probe run per command: a warmup that sets the number of runs and the pause,
+//   and the first round itself where a run is past the budget
 // - Each command gets its own hyperfine per round, and the order rotates between rounds
 // - hyperfine 2 records wall/user time, peak RSS and (where the OS exposes them) instructions
 import { execFileSync, spawnSync } from "node:child_process";
@@ -50,40 +52,49 @@ const cooldownArgv = (sec) => [
   `sync; sleep ${Math.min(sec, COOLDOWN_CAP_SEC).toFixed(2)}`,
 ];
 
-// commands: { label, argv, runs, cooldown? (seconds) } -> { [label]: stats }, merged over rounds
-function measure(group, commands, { cwd, prepare, input, warmup = 0 }) {
+// One hyperfine of `c` into `file`, after printing `line`
+function hyperfine(line, c, file, { cwd, prepare, input, warmup = 0 }) {
+  process.stdout.write(line);
+  const start = performance.now();
+  const { status, stderr } = spawnSync(
+    "hyperfine",
+    [
+      "-N",
+      "--style=none",
+      "--ignore-failure",
+      `--warmup=${warmup}`,
+      `--runs=${c.runs}`,
+      `--export-json=${file}`,
+      ...(prepare ? ["--prepare", prepare] : []),
+      ...(input ? ["--input", input] : []),
+      ...(c.cooldown ? ["--conclude", cooldownArgv(c.cooldown).map(quote).join(" ")] : []),
+      c.argv.map(quote).join(" "),
+    ],
+    { cwd, encoding: "utf8", stdio: ["ignore", "ignore", "pipe"] },
+  );
+  // With the restores and cooldowns
+  console.log(`: ${((performance.now() - start) / 1000).toFixed(1)} s`);
+  // After the line above, so its warnings do not split it
+  process.stderr.write(stderr);
+  if (status !== 0) throw new Error(`hyperfine exited with ${status}`);
+}
+
+// commands: { label, argv, runs, cooldown? (seconds), first? (file of round 1) } -> { [label]: stats }, merged over rounds
+function measure(group, commands, options) {
   const n = commands.length;
   const files = Object.fromEntries(commands.map((c) => [c.label, []]));
   for (let round = 0; round < ROUNDS; round++) {
     for (let i = 0; i < n; i++) {
       const c = commands[(i + Math.floor((round * n) / ROUNDS)) % n];
+      if (round === 0 && c.first) {
+        console.log(`  [${group}] ${c.label} (round 1/${ROUNDS}): the probe`);
+        files[c.label].push(c.first);
+        continue;
+      }
       const file = join(RAW, `${group}.${c.label}.${round}.json`);
       files[c.label].push(file);
-      process.stdout.write(
-        `  [${group}] ${c.label} (round ${round + 1}/${ROUNDS}, ${c.runs} runs)`,
-      );
-      const start = performance.now();
-      const { status, stderr } = spawnSync(
-        "hyperfine",
-        [
-          "-N",
-          "--style=none",
-          "--ignore-failure",
-          `--warmup=${warmup}`,
-          `--runs=${c.runs}`,
-          `--export-json=${file}`,
-          ...(prepare ? ["--prepare", prepare] : []),
-          ...(input ? ["--input", input] : []),
-          ...(c.cooldown ? ["--conclude", cooldownArgv(c.cooldown).map(quote).join(" ")] : []),
-          c.argv.map(quote).join(" "),
-        ],
-        { cwd, encoding: "utf8", stdio: ["ignore", "ignore", "pipe"] },
-      );
-      // With the restores and cooldowns
-      console.log(`: ${((performance.now() - start) / 1000).toFixed(1)} s`);
-      // After the line above, so its warnings do not split it
-      process.stderr.write(stderr);
-      if (status !== 0) throw new Error(`hyperfine exited with ${status}`);
+      const line = `  [${group}] ${c.label} (round ${round + 1}/${ROUNDS}, ${c.runs} runs)`;
+      hyperfine(line, c, file, options);
     }
   }
   return Object.fromEntries(Object.entries(files).map(([label, fs]) => [label, stats(fs)]));
@@ -106,11 +117,12 @@ function stats(files) {
 }
 
 // Files oxfmt sent (in whole or in part) to Prettier, from its own tracing spans
-function countDelegated(s) {
-  restore(s);
-  const [cmd, ...args] = TOOLS.oxfmt.run(s);
-  const { stderr } = spawnSync(cmd, args, {
+function countDelegated(s, argv, input) {
+  if (!input) restore(s);
+  const { stderr } = spawnSync(argv[0], argv.slice(1), {
     cwd: join(corpusDir(s), "run"),
+    input: input && readFileSync(input),
+    stdio: ["pipe", "ignore", "pipe"],
     env: { ...process.env, OXC_LOG: "oxfmt=debug" },
     encoding: "utf8",
     maxBuffer: 1 << 30,
@@ -124,25 +136,21 @@ function countDelegated(s) {
   return paths.size;
 }
 
-// One untimed run per command: a warmup, and how long its runs and cooldowns should be
-function probe(s, commands, input) {
-  const cwd = join(corpusDir(s), "run");
-  const took = {};
+// One run per command, as measured: a warmup, and how long its runs and cooldowns should be
+function probe(s, commands, options) {
+  const probes = {};
   for (const c of commands) {
-    restore(s);
-    const start = performance.now();
-    const { status } = spawnSync(c.argv[0], c.argv.slice(1), {
-      cwd,
-      ...(input ? { input: readFileSync(input) } : {}),
-      stdio: [input ? "pipe" : "ignore", "ignore", "ignore"],
-    });
-    took[c.label] = (performance.now() - start) / 1000;
-    if (status !== 0)
-      console.warn(`  ${c.label} exited with ${status} on ${s.name}: refresh the excludes?`);
+    const file = join(RAW, `${s.name}.${c.label}.probe.json`);
+    hyperfine(`  [${s.name}] ${c.label} (probe)`, { ...c, runs: 1 }, file, options);
+    const [m] = JSON.parse(readFileSync(file, "utf8")).results[0].measurements;
+    if (m.exit_code !== 0)
+      console.warn(`  ${c.label} exited with ${m.exit_code} on ${s.name}: refresh the excludes?`);
+    const took = m.time_wall_clock.value;
+    const [sh, ...args] = cooldownArgv(took);
+    execFileSync(sh, args);
+    probes[c.label] = { file, took };
   }
-  const [sh, ...args] = cooldownArgv(Math.max(...Object.values(took)));
-  execFileSync(sh, args);
-  return took;
+  return probes;
 }
 
 // Node.js reports "unknown" on Arm Linux, where lscpu has the core's name
@@ -184,18 +192,24 @@ function main() {
   const scenarios = [];
   for (const s of selected) {
     console.log(`Scenario: ${s.name}`);
-    // `stdin`: the file goes to stdin and the result to stdout, so nothing to restore or cool down after
+    // `stdin`: nothing to restore
     const input = s.stdin ? join(corpusDir(s), "pristine", s.files[0]) : undefined;
     const argv = (t, bin) => (input ? TOOLS[t].stdin(s, bin, s.files[0]) : TOOLS[t].run(s, bin));
     const current = toolsOf(s).map((t) => ({ label: t, argv: argv(t) }));
-    const delegated = countDelegated(s);
-    const took = probe(s, current, input);
+    const delegated = countDelegated(s, current.find((c) => c.label === "oxfmt").argv, input);
+    const options = {
+      cwd: join(corpusDir(s), "run"),
+      prepare: !input && restoreArgv(s).map(quote).join(" "),
+      input,
+    };
+    const probes = probe(s, current, options);
     const commands = [
-      ...current.map((c) => ({
-        ...c,
-        runs: Math.max(1, Math.min(10, Math.floor(ROUND_BUDGET_SEC / took[c.label]))),
-        cooldown: !input && took[c.label],
-      })),
+      ...current.map((c) => {
+        const { file, took } = probes[c.label];
+        const runs = Math.max(1, Math.min(10, Math.floor(ROUND_BUDGET_SEC / took)));
+        // Past the budget, a run is long enough for the probe's colder caches not to matter: it is the first round's
+        return { ...c, runs, cooldown: took, first: runs === 1 ? file : undefined };
+      }),
       // Compared by instructions, which neither heat nor the number of runs moves
       ...older.map((v) => ({
         label: `oxfmt@${v}`,
@@ -203,11 +217,7 @@ function main() {
         runs: OLDER_RUNS,
       })),
     ];
-    const results = measure(s.name, commands, {
-      cwd: join(corpusDir(s), "run"),
-      prepare: !input && restoreArgv(s).map(quote).join(" "),
-      input,
-    });
+    const results = measure(s.name, commands, options);
     // Files by language, with Angular's templates apart from the other HTML
     const languages = {};
     for (const e of readdirSync(join(corpusDir(s), "pristine"), {
@@ -218,10 +228,8 @@ function main() {
       const ext = e.name.endsWith(".component.html") ? "component.html" : extname(e.name).slice(1);
       languages[ext] = (languages[ext] ?? 0) + 1;
     }
-    const files = Object.values(languages).reduce((a, b) => a + b, 0);
     const { name, title, note, repo, sha, reference } = s;
-    const scenario = { name, title, note, repo, sha, reference };
-    scenarios.push({ ...scenario, files, languages, delegated, results });
+    scenarios.push({ name, title, note, repo, sha, reference, languages, delegated, results });
   }
 
   const results = {

@@ -46,8 +46,8 @@ const TAILWIND_CONFIG = "gui/tailwind.config.cjs";
 const tailwindConfig = join(WORK, "corpus", "sorting", "run", TAILWIND_CONFIG);
 
 // - `title`: the situation, then (the repo); `note`: what to look at
-// - `files`: explicit paths, or every tracked file with one of `exts`
-// - `stdin`: format the one file in `files` from stdin to stdout, as editor integrations that call a CLI do
+// - `files`: explicit paths, or every tracked file with one of `exts`, minus the paths `ignore` matches
+// - `stdin`: format the one file in `files` from stdin to stdout
 // - `config`: added to the base configs of Prettier and oxfmt (see `configsOf`)
 // - `patch(dir)`: edits the snapshot so it formats outside of its repo
 // - `reference`: also run bun fmt, tidy and Biome (only where they format every language, frameworks' included)
@@ -101,10 +101,11 @@ export const SCENARIOS = [
   {
     name: "angular",
     title: "Angular app (Bitwarden)",
-    note: "`.component.html` templates with TS",
+    note: "`.component.html` templates with TS, without the locale JSON (`messages.json`, half of the bytes)",
     repo: "bitwarden/clients",
     sha: "995f53e463da361b1921b653352b8912d295919c",
     exts: NATIVE_EXTS,
+    ignore: /\/_?locales\/[^/]+\/messages\.json$/,
   },
   {
     name: "svelte",
@@ -271,7 +272,7 @@ export const cfg = (s, tool) => join(WORK, `bench.${tool}.${s.config ? s.name : 
 // - `run(s, bin?, target = ".")`: argv that formats `target` in place:
 //   the current directory for `bench.mjs`, one file at a time for `setup.mjs --refresh-excludes`
 // - `stdin(s, bin?, path)`: argv that formats stdin as `path` to stdout (`stdin` scenarios)
-const tool = ({ name, cli, write = [], stdin }) => ({
+const tool = ({ name, cli, write = [], stdin = (p) => [`--stdin-filepath=${p}`] }) => ({
   name,
   run: (s, bin, target = ".") => [...cli(s, bin), ...write, target],
   stdin: (s, bin, path) => [...cli(s, bin), ...stdin(path)],
@@ -281,7 +282,6 @@ const prettier = (name, config) =>
     name,
     cli: (s) => [BIN.prettier, "--config", cfg(s, config)],
     write: ["--write", "--log-level", "warn"],
-    stdin: (p) => ["--stdin-filepath", p],
   });
 export const TOOLS = {
   prettier: prettier("Prettier", "prettier"),
@@ -289,13 +289,11 @@ export const TOOLS = {
   oxfmt: tool({
     name: "Oxfmt",
     cli: (s, bin = BIN.oxfmt) => [bin, "-c", cfg(s, "oxfmt")],
-    stdin: (p) => [`--stdin-filepath=${p}`],
   }),
   bun: tool({
     name: "bun fmt",
     // Takes a Prettier config
     cli: (s) => [BIN.bun(), "fmt", "--no-script", "--config", cfg(s, "prettier")],
-    stdin: (p) => [`--stdin-filepath=${p}`],
   }),
   tidy: tool({
     name: "tidy",
