@@ -10,7 +10,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism, cpus, release, type } from "node:os";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import {
   BIN,
@@ -51,7 +51,7 @@ const cooldownArgv = (sec) => [
 ];
 
 // commands: { label, argv, runs, cooldown? (seconds) } -> { [label]: stats }, merged over rounds
-function measure(group, commands, { cwd, prepare, warmup = 0 }) {
+function measure(group, commands, { cwd, prepare, input, warmup = 0 }) {
   const n = commands.length;
   const files = Object.fromEntries(commands.map((c) => [c.label, []]));
   for (let round = 0; round < ROUNDS; round++) {
@@ -73,6 +73,7 @@ function measure(group, commands, { cwd, prepare, warmup = 0 }) {
           `--runs=${c.runs}`,
           `--export-json=${file}`,
           ...(prepare ? ["--prepare", prepare] : []),
+          ...(input ? ["--input", input] : []),
           ...(c.cooldown ? ["--conclude", cooldownArgv(c.cooldown).map(quote).join(" ")] : []),
           c.argv.map(quote).join(" "),
         ],
@@ -124,13 +125,17 @@ function countDelegated(s) {
 }
 
 // One untimed run per command: a warmup, and how long its runs and cooldowns should be
-function probe(s, commands) {
+function probe(s, commands, input) {
   const cwd = join(corpusDir(s), "run");
   const took = {};
   for (const c of commands) {
     restore(s);
     const start = performance.now();
-    const { status } = spawnSync(c.argv[0], c.argv.slice(1), { cwd, stdio: "ignore" });
+    const { status } = spawnSync(c.argv[0], c.argv.slice(1), {
+      cwd,
+      ...(input ? { input: readFileSync(input) } : {}),
+      stdio: [input ? "pipe" : "ignore", "ignore", "ignore"],
+    });
     took[c.label] = (performance.now() - start) / 1000;
     if (status !== 0)
       console.warn(`  ${c.label} exited with ${status} on ${s.name}: refresh the excludes?`);
@@ -179,37 +184,49 @@ function main() {
   const scenarios = [];
   for (const s of selected) {
     console.log(`Scenario: ${s.name}`);
-    const current = toolsOf(s).map((t) => ({ label: t, argv: TOOLS[t].run(s) }));
+    // `stdin`: the file goes to stdin and the result to stdout, so nothing to restore or cool down after
+    const input = s.stdin ? join(corpusDir(s), "pristine", s.files[0]) : undefined;
+    const argv = (t, bin) => (input ? TOOLS[t].stdin(s, bin, s.files[0]) : TOOLS[t].run(s, bin));
+    const current = toolsOf(s).map((t) => ({ label: t, argv: argv(t) }));
     const delegated = countDelegated(s);
-    const took = probe(s, current);
+    const took = probe(s, current, input);
     const commands = [
       ...current.map((c) => ({
         ...c,
         runs: Math.max(1, Math.min(10, Math.floor(ROUND_BUDGET_SEC / took[c.label]))),
-        cooldown: took[c.label],
+        cooldown: !input && took[c.label],
       })),
       // Compared by instructions, which neither heat nor the number of runs moves
       ...older.map((v) => ({
         label: `oxfmt@${v}`,
-        argv: TOOLS.oxfmt.run(s, BIN.oxfmtAt(v)),
+        argv: argv("oxfmt", BIN.oxfmtAt(v)),
         runs: OLDER_RUNS,
       })),
     ];
     const results = measure(s.name, commands, {
       cwd: join(corpusDir(s), "run"),
-      prepare: restoreArgv(s).map(quote).join(" "),
+      prepare: !input && restoreArgv(s).map(quote).join(" "),
+      input,
     });
-    const files = readdirSync(join(corpusDir(s), "pristine"), {
+    // Files by language, with Angular's templates apart from the other HTML
+    const languages = {};
+    for (const e of readdirSync(join(corpusDir(s), "pristine"), {
       recursive: true,
       withFileTypes: true,
-    }).filter((e) => e.isFile()).length;
-    const { name, title, repo, sha, reference } = s;
-    scenarios.push({ name, title, repo, sha, reference, files, delegated, results });
+    })) {
+      if (!e.isFile()) continue;
+      const ext = e.name.endsWith(".component.html") ? "component.html" : extname(e.name).slice(1);
+      languages[ext] = (languages[ext] ?? 0) + 1;
+    }
+    const files = Object.values(languages).reduce((a, b) => a + b, 0);
+    const { name, title, note, repo, sha, reference } = s;
+    const scenario = { name, title, note, repo, sha, reference };
+    scenarios.push({ ...scenario, files, languages, delegated, results });
   }
 
   const results = {
     meta: {
-      date: new Date().toISOString().slice(0, 10),
+      date: `${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
       os: `${type()} ${release()}`,
       cpu: `${cpuModel()}, ${availableParallelism()} threads`,
       node: process.version,

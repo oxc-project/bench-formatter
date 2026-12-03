@@ -43,16 +43,21 @@ const DELEGATED = {
   oxfmt: { svelte: true, astro: true },
 };
 const TAILWIND_CONFIG = "gui/tailwind.config.cjs";
-const tailwindConfig = join(WORK, "corpus", "features", "run", TAILWIND_CONFIG);
+const tailwindConfig = join(WORK, "corpus", "sorting", "run", TAILWIND_CONFIG);
 
+// - `title`: the situation, then (the repo); `note`: what to look at
 // - `files`: explicit paths, or every tracked file with one of `exts`
+// - `stdin`: format the one file in `files` from stdin to stdout, as editor integrations that call a CLI do
 // - `config`: added to the base configs of Prettier and oxfmt (see `configsOf`)
 // - `patch(dir)`: edits the snapshot so it formats outside of its repo
-// - `reference`: also run bun fmt, tidy and Biome (only where they format every language)
+// - `reference`: also run bun fmt, tidy and Biome (only where they format every language, frameworks' included)
+//
+// In use cases, then frameworks, then size and features
 export const SCENARIOS = [
   {
     name: "pre-commit",
-    title: "A handful of staged files (Outline)",
+    title: "Pre-commit hook: 5 staged files (Outline)",
+    note: "Startup dominates",
     repo: "outline/outline",
     sha: "307b385a98d56e95657797227660cf2ec080a664",
     files: [
@@ -66,48 +71,72 @@ export const SCENARIOS = [
   },
   {
     name: "large-file",
-    title: "One large file (TypeScript's parser.ts, 540 KB)",
+    title: "Saving in an editor: one large file (TypeScript's parser.ts, 540 KB)",
+    note: "From stdin to stdout, as editor integrations that call a CLI do: one thread, no file walk",
     repo: "microsoft/TypeScript",
     sha: "1e4744d68260a7cb91b62b12edc3f6a2187faaf1",
     // Over `MAX_FILE_BYTES`, which only applies to `exts`
     files: ["src/compiler/parser.ts"],
+    stdin: true,
     reference: true,
   },
   {
-    name: "app",
-    title: "Web app (Outline)",
+    name: "react",
+    title: "React app (Outline)",
+    note: "TS/TSX with CSS-in-JS",
     repo: "outline/outline",
     sha: "307b385a98d56e95657797227660cf2ec080a664",
     exts: NATIVE_EXTS,
     reference: true,
   },
+  // Not `reference`: Biome skips .vue files, and tidy formats Angular templates as plain HTML
   {
-    name: "monorepo",
-    title: "Large monorepo (VS Code)",
-    repo: "microsoft/vscode",
-    sha: "1e465fd73617fe811d4f3e710107d4c77acd6404",
+    name: "vue",
+    title: "Vue app (Hoppscotch)",
+    note: "`.vue` with TS and GraphQL",
+    repo: "hoppscotch/hoppscotch",
+    sha: "f690151d3f262c97305f87ddf141c6c39699b21e",
     exts: NATIVE_EXTS,
-    reference: true,
+  },
+  {
+    name: "angular",
+    title: "Angular app (Bitwarden)",
+    note: "`.component.html` templates with TS",
+    repo: "bitwarden/clients",
+    sha: "995f53e463da361b1921b653352b8912d295919c",
+    exts: NATIVE_EXTS,
   },
   {
     name: "svelte",
-    title: "SvelteKit site (svelte.dev)",
+    title: "Svelte site (svelte.dev)",
+    note: "Svelte, which Oxfmt hands to Prettier for now",
     repo: "sveltejs/svelte.dev",
     sha: "7fb7bc77f670eab419ca992eccc2b8d7b01138f6",
     exts: [...NATIVE_EXTS, "svelte"],
     config: DELEGATED,
   },
   {
-    name: "docs",
-    title: "Docs site with MDX and Astro (Starlight)",
+    name: "astro",
+    title: "Astro docs with MDX (Starlight)",
+    note: "MDX and Astro, which Oxfmt hands to Prettier for now",
     repo: "withastro/starlight",
     sha: "088a13df05e6e34b893c1dc32edc7bf3ac18d397",
     exts: [...NATIVE_EXTS, "mdx", "astro"],
     config: DELEGATED,
   },
   {
-    name: "features",
+    name: "monorepo",
+    title: "Large TypeScript monorepo (VS Code)",
+    note: "A big codebase",
+    repo: "microsoft/vscode",
+    sha: "1e465fd73617fe811d4f3e710107d4c77acd6404",
+    exts: NATIVE_EXTS,
+    reference: true,
+  },
+  {
+    name: "sorting",
     title: "Sorting imports, package.json and Tailwind classes (Continue)",
+    note: "Oxfmt's built-in sorting vs Prettier with its plugins",
     repo: "continuedev/continue",
     sha: "5522c6f44ca0ac3528b37244818fbfa39b5af470",
     exts: NATIVE_EXTS,
@@ -239,39 +268,46 @@ export function configsOf(s) {
 // Right under `WORK`: Biome applies the parser options of `--config-path` only to the files under the config's directory
 export const cfg = (s, tool) => join(WORK, `bench.${tool}.${s.config ? s.name : "base"}.json`);
 
-// `run(s, bin?, target = ".")`: argv that formats `target` in place:
-// the current directory for `bench.mjs`, one file at a time for `setup.mjs --refresh-excludes`
-const tool = ({ name, cli, write = [] }) => ({
+// - `run(s, bin?, target = ".")`: argv that formats `target` in place:
+//   the current directory for `bench.mjs`, one file at a time for `setup.mjs --refresh-excludes`
+// - `stdin(s, bin?, path)`: argv that formats stdin as `path` to stdout (`stdin` scenarios)
+const tool = ({ name, cli, write = [], stdin }) => ({
   name,
   run: (s, bin, target = ".") => [...cli(s, bin), ...write, target],
+  stdin: (s, bin, path) => [...cli(s, bin), ...stdin(path)],
 });
 const prettier = (name, config) =>
   tool({
     name,
     cli: (s) => [BIN.prettier, "--config", cfg(s, config)],
     write: ["--write", "--log-level", "warn"],
+    stdin: (p) => ["--stdin-filepath", p],
   });
 export const TOOLS = {
   prettier: prettier("Prettier", "prettier"),
   "prettier+oxc": prettier("Prettier + plugin-oxc", "prettier-oxc"),
   oxfmt: tool({
-    name: "oxfmt",
+    name: "Oxfmt",
     cli: (s, bin = BIN.oxfmt) => [bin, "-c", cfg(s, "oxfmt")],
+    stdin: (p) => [`--stdin-filepath=${p}`],
   }),
   bun: tool({
     name: "bun fmt",
     // Takes a Prettier config
     cli: (s) => [BIN.bun(), "fmt", "--no-script", "--config", cfg(s, "prettier")],
+    stdin: (p) => [`--stdin-filepath=${p}`],
   }),
   tidy: tool({
     name: "tidy",
     cli: (s) => [BIN.tidy, "up", "--config", cfg(s, "tidy")],
+    stdin: (p) => [`--stdin=${p}`],
   }),
   biome: tool({
     name: "Biome",
     cli: (s) => [BIN.biome, "format", "--config-path", cfg(s, "biome")],
     // Skips the languages it does not format, also when given one such file (`--refresh-excludes`)
     write: ["--write", "--files-ignore-unknown=true", "--no-errors-on-unmatched"],
+    stdin: (p) => [`--stdin-file-path=${p}`],
   }),
 };
 export const MAIN_TOOLS = ["prettier", "prettier+oxc", "oxfmt"];
