@@ -1,0 +1,3 @@
+core/index.d.ts  # oxfmt, prettier+oxc
+docs-site/next-env.d.ts  # prettier+oxc
+extensions/vscode/src/otherExtensions/git.d.ts  # prettier+oxc
