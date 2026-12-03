@@ -9,16 +9,17 @@ as is and with [@prettier/plugin-oxc](https://github.com/prettier/prettier/tree/
 The repositories are only a source of files, pinned to a commit in [`config.mjs`](./config.mjs):
 their own formatter configs are left out, and every tool runs with ours.
 
-| Scenario                                           | Files from                                           | What it shows                                         |
-| -------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------- |
-| A handful of staged files                          | [Outline](https://github.com/outline/outline)        | A pre-commit hook: startup dominates                  |
-| Web app                                            | [Outline](https://github.com/outline/outline)        | A typical app, TS/TSX with CSS-in-JS                  |
-| Large monorepo                                     | [VS Code](https://github.com/microsoft/vscode)       | A big codebase                                        |
-| SvelteKit site                                     | [svelte.dev](https://github.com/sveltejs/svelte.dev) | Svelte, which oxfmt hands to Prettier for now         |
-| Docs site with MDX and Astro                       | [Starlight](https://github.com/withastro/starlight)  | MDX and Astro, which oxfmt hands to Prettier for now  |
-| Sorting imports, package.json and Tailwind classes | [Continue](https://github.com/continuedev/continue)  | oxfmt's built-in sorting vs Prettier with its plugins |
+| Scenario                                           | Files from                                            | What it shows                                              |
+| -------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------- |
+| A handful of staged files                          | [Outline](https://github.com/outline/outline)         | A pre-commit hook: startup dominates                       |
+| One large file                                     | [TypeScript](https://github.com/microsoft/TypeScript) | Saving a big file in an editor: one thread, no parallelism |
+| Web app                                            | [Outline](https://github.com/outline/outline)         | A typical app, TS/TSX with CSS-in-JS                       |
+| Large monorepo                                     | [VS Code](https://github.com/microsoft/vscode)        | A big codebase                                             |
+| SvelteKit site                                     | [svelte.dev](https://github.com/sveltejs/svelte.dev)  | Svelte, which oxfmt hands to Prettier for now              |
+| Docs site with MDX and Astro                       | [Starlight](https://github.com/withastro/starlight)   | MDX and Astro, which oxfmt hands to Prettier for now       |
+| Sorting imports, package.json and Tailwind classes | [Continue](https://github.com/continuedev/continue)   | oxfmt's built-in sorting vs Prettier with its plugins      |
 
-Each corpus has the tracked files with a matching extension, up to 512 KiB,
+Each corpus has the listed files, or the tracked files with a matching extension, up to 512 KiB,
 minus the ones any compared tool fails to format ([`excludes/`](./excludes)).
 
 ## Method

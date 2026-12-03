@@ -37,6 +37,12 @@ const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
   return s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
 };
+// Sample standard deviation, as hyperfine's σ
+const stddev = (xs) => {
+  if (xs.length < 2) return null;
+  const mean = xs.reduce((a, b) => a + b) / xs.length;
+  return Math.sqrt(xs.reduce((a, x) => a + (x - mean) ** 2, 0) / (xs.length - 1));
+};
 // After a run that took `sec`
 const cooldownArgv = (sec) => [
   "sh",
@@ -53,8 +59,11 @@ function measure(group, commands, { cwd, prepare, warmup = 0 }) {
       const c = commands[(i + Math.floor((round * n) / ROUNDS)) % n];
       const file = join(RAW, `${group}.${c.label}.${round}.json`);
       files[c.label].push(file);
-      console.log(`  [${group}] ${c.label} (round ${round + 1}/${ROUNDS})`);
-      execFileSync(
+      process.stdout.write(
+        `  [${group}] ${c.label} (round ${round + 1}/${ROUNDS}, ${c.runs} runs)`,
+      );
+      const start = performance.now();
+      const { status, stderr } = spawnSync(
         "hyperfine",
         [
           "-N",
@@ -67,8 +76,13 @@ function measure(group, commands, { cwd, prepare, warmup = 0 }) {
           ...(c.cooldown ? ["--conclude", cooldownArgv(c.cooldown).map(quote).join(" ")] : []),
           c.argv.map(quote).join(" "),
         ],
-        { cwd, stdio: ["ignore", "ignore", "inherit"] },
+        { cwd, encoding: "utf8", stdio: ["ignore", "ignore", "pipe"] },
       );
+      // With the restores and cooldowns
+      console.log(`: ${((performance.now() - start) / 1000).toFixed(1)} s`);
+      // After the line above, so its warnings do not split it
+      process.stderr.write(stderr);
+      if (status !== 0) throw new Error(`hyperfine exited with ${status}`);
     }
   }
   return Object.fromEntries(Object.entries(files).map(([label, fs]) => [label, stats(fs)]));
@@ -78,10 +92,11 @@ function stats(files) {
   const ms = files.flatMap((f) => JSON.parse(readFileSync(f, "utf8")).results[0].measurements);
   const col = (key) => ms.map((m) => m[key]?.value).filter((v) => v !== undefined);
   const instructions = col("instructions");
+  const wall = col("time_wall_clock");
   return {
     n: ms.length,
     failures: ms.filter((m) => m.exit_code !== 0).length,
-    wall: { min: Math.min(...col("time_wall_clock")), median: median(col("time_wall_clock")) },
+    wall: { min: Math.min(...wall), median: median(wall), stddev: stddev(wall) },
     user: median(col("time_user")),
     rss: median(col("memory_peak_resident")),
     instructions: instructions.length ? median(instructions) : null,

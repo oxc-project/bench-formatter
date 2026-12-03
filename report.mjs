@@ -20,12 +20,18 @@ const cell = (r, f) => (r ? `${f(r)}${warn(r)}` : "-");
 const row = (cells) => `| ${cells.join(" | ")} |`;
 const table = (head, rows) =>
   [row(head), row(head.map((_, i) => (i ? "---:" : "---"))), ...rows.map(row)].join("\n");
-// One row per scenario, one column per tool: `f(result, tool, scenario)`
+// One row per scenario, one column per tool
 const byTool = (scenarios, tools, f) =>
   table(
     ["Scenario", ...tools.map(name)],
-    scenarios.map((s) => [s.title, ...tools.map((t) => cell(s.results[t], (x) => f(x, t, s)))]),
+    scenarios.map((s) => [s.title, ...tools.map((t) => cell(s.results[t], f))]),
   );
+// With σ relative to the median, where there are 2 runs or more
+const wall = ({ wall: { median, stddev } }) => {
+  if (stddev == null) return time(median);
+  const p = (stddev / median) * 100;
+  return `${time(median)} ±${p < 1 ? p.toFixed(1) : p.toFixed(0)}%`;
+};
 
 // In `SCENARIOS` order; each scenario keeps the startup of its own run (runner)
 export function merge(runs) {
@@ -45,7 +51,7 @@ export function render({ meta, scenarios }) {
     "",
     `Prettier ${v.prettier} (plugin-oxc ${v["@prettier/plugin-oxc"]}) · oxfmt ${v.oxfmt} · bun ${v.bun} · tidy ${v.tidy} · Biome ${v.biome}`,
     "",
-    "Times are medians of every run (each tool formats a fresh copy in place). ⚠️: some runs exited with an error.",
+    "Times are medians of every run (each tool formats a fresh copy in place), ± their standard deviation. ⚠️: some runs exited with an error.",
   );
 
   out.push("", "### oxfmt vs Prettier", "", "Time:", "");
@@ -63,7 +69,7 @@ export function render({ meta, scenarios }) {
         return [
           s.title,
           s.files.toLocaleString("en-US"),
-          ...MAIN_TOOLS.map((t) => cell(r[t], (x) => time(x.wall.median))),
+          ...MAIN_TOOLS.map((t) => cell(r[t], wall)),
           r.prettier && r.oxfmt
             ? `${(r.prettier.wall.median / r.oxfmt.wall.median).toFixed(1)}x faster`
             : "-",
@@ -75,26 +81,35 @@ export function render({ meta, scenarios }) {
   out.push("", "Peak memory (RSS):", "");
   out.push(byTool(scenarios, MAIN_TOOLS, (x) => mb(x.rss)));
 
-  // Where every tool formats every file natively, the gap splits into startup and work
+  // Where every tool formats every file natively, the gap splits into startup and work.
+  // Only oxfmt's startup (Node.js) is large enough to matter
   const ref = scenarios.filter((s) => s.reference);
-  const tools = ["oxfmt", ...REFERENCE_TOOLS];
   if (ref.length) {
     out.push("", "### For reference: bun fmt, tidy and Biome", "");
-    out.push("Time:", "");
-    out.push(byTool(ref, tools, (x) => time(x.wall.median)));
-    out.push("", "Time minus startup (startup: the time on a single, already formatted file):", "");
     out.push(
-      byTool(ref, tools, (x, t, s) => time(Math.max(0, x.wall.median - s.startup[t].wall.median))),
+      "Time (oxfmt − startup: minus its time on a single, already formatted file, on the same runner):",
+      "",
+    );
+    out.push(
+      table(
+        ["Scenario", "oxfmt", "oxfmt − startup", ...REFERENCE_TOOLS.map(name)],
+        ref.map((s) => {
+          const r = s.results;
+          const work = (x) => time(Math.max(0, x.wall.median - s.startup.oxfmt.wall.median));
+          return [
+            s.title,
+            cell(r.oxfmt, wall),
+            cell(r.oxfmt, work),
+            ...REFERENCE_TOOLS.map((t) => cell(r[t], wall)),
+          ];
+        }),
+      ),
     );
     out.push("", "Startup:", "");
     out.push(
       table(
         ["Tool", "Time", "Peak memory (RSS)"],
-        Object.entries(ref[0].startup).map(([t, x]) => [
-          name(t),
-          cell(x, (y) => time(y.wall.median)),
-          mb(x.rss),
-        ]),
+        Object.entries(ref[0].startup).map(([t, x]) => [name(t), cell(x, wall), mb(x.rss)]),
       ),
     );
   }

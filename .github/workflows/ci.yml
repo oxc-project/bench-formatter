@@ -45,7 +45,8 @@ jobs:
   bench:
     name: Bench (${{ matrix.scenario }})
     needs: scenarios
-    runs-on: ubuntu-latest
+    # Arm runners have the same CPU (Azure Cobalt 100), where x64 ones vary from job to job
+    runs-on: ubuntu-24.04-arm
     strategy:
       fail-fast: false
       matrix:
@@ -59,14 +60,15 @@ jobs:
         with:
           cache: true
 
-      - uses: taiki-e/install-action@f7e5d7c961414b23f5b25b2da9294395d08513ad # v2.87.26
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: hyperfine@2
 
       # Let hyperfine read the instruction counter (Ubuntu disallows it by default)
       - run: sudo sysctl -w kernel.perf_event_paranoid=1
 
-      - run: node setup.mjs ${{ matrix.scenario }} && node bench.mjs ${{ matrix.scenario }}
+      - run: node setup.mjs ${{ matrix.scenario }}
+      - run: node bench.mjs ${{ matrix.scenario }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

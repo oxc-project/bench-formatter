@@ -1,12 +1,14 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ROOT = dirname(fileURLToPath(import.meta.url));
 // Outside of any git repo, so no tool skips the corpus through an ignore file
-export const WORK = process.env.BENCH_WORK_DIR ?? join(tmpdir(), "bench-formatter");
+const work = process.env.BENCH_WORK_DIR ?? join(tmpdir(), "bench-formatter");
+// A real path (macOS's temp dir is under a symlink), for Biome: see `cfg`
+export const WORK = join(realpathSync(dirname(work)), basename(work));
 
 // Languages every compared tool formats natively, Prettier included
 const NATIVE_EXTS = [
@@ -60,6 +62,15 @@ export const SCENARIOS = [
       "README.md",
       ".github/workflows/ci.yml",
     ],
+    reference: true,
+  },
+  {
+    name: "large-file",
+    title: "One large file (TypeScript's parser.ts, 540 KB)",
+    repo: "microsoft/TypeScript",
+    sha: "1e4744d68260a7cb91b62b12edc3f6a2187faaf1",
+    // Over `MAX_FILE_BYTES`, which only applies to `exts`
+    files: ["src/compiler/parser.ts"],
     reference: true,
   },
   {
@@ -224,31 +235,21 @@ export function configsOf(s) {
     oxfmt: { ...BASE.oxfmt, ...s.config?.oxfmt },
   };
 }
-// Names no tool looks for on its own: each one gets its config only through its flag
-export const cfg = (s, tool) =>
-  join(WORK, "configs", `bench.${tool}.${s.config ? s.name : "base"}.json`);
+// Names no tool looks for on its own: each one gets its config only through its flag.
+// Right under `WORK`: Biome applies the parser options of `--config-path` only to the files under the config's directory
+export const cfg = (s, tool) => join(WORK, `bench.${tool}.${s.config ? s.name : "base"}.json`);
 
-// Languages Biome does not format (bun fmt and tidy format every language of the `reference` scenarios).
-// Only for `--refresh-excludes`: so Biome not taking a Markdown file does not exclude it for every tool
-const BIOME_SKIPS = new Set(["scss", "less", "md", "yaml", "yml", "html", "vue"]);
-
-// - `cli(s)`: argv up to the config
-// - `write`: then formats the current directory in place (what `bench.mjs` times)
-// - `stdin(path)`: then formats stdin as `path`, for `setup.mjs --refresh-excludes` to find,
-//   one file at a time by exit code, the files a tool fails to format
-// - `formats(ext)`: whether the tool takes the language at all (default: yes)
-const tool = ({ name, cli, write, stdin, formats }) => ({
+// `run(s, bin?, target = ".")`: argv that formats `target` in place:
+// the current directory for `bench.mjs`, one file at a time for `setup.mjs --refresh-excludes`
+const tool = ({ name, cli, write = [] }) => ({
   name,
-  run: (s, bin) => [...cli(s, bin), ...write],
-  stdin: (s, p) => [...cli(s), ...stdin(p)],
-  formats,
+  run: (s, bin, target = ".") => [...cli(s, bin), ...write, target],
 });
 const prettier = (name, config) =>
   tool({
     name,
     cli: (s) => [BIN.prettier, "--config", cfg(s, config)],
-    write: ["--write", "--log-level", "warn", "."],
-    stdin: (p) => ["--stdin-filepath", p],
+    write: ["--write", "--log-level", "warn"],
   });
 export const TOOLS = {
   prettier: prettier("Prettier", "prettier"),
@@ -256,28 +257,21 @@ export const TOOLS = {
   oxfmt: tool({
     name: "oxfmt",
     cli: (s, bin = BIN.oxfmt) => [bin, "-c", cfg(s, "oxfmt")],
-    write: ["."],
-    stdin: (p) => [`--stdin-filepath=${p}`],
   }),
   bun: tool({
     name: "bun fmt",
     // Takes a Prettier config
     cli: (s) => [BIN.bun(), "fmt", "--no-script", "--config", cfg(s, "prettier")],
-    write: ["."],
-    stdin: (p) => [`--stdin-filepath=${p}`],
   }),
   tidy: tool({
     name: "tidy",
     cli: (s) => [BIN.tidy, "up", "--config", cfg(s, "tidy")],
-    write: ["."],
-    stdin: (p) => [`--stdin=${p}`],
   }),
   biome: tool({
     name: "Biome",
     cli: (s) => [BIN.biome(), "format", "--config-path", cfg(s, "biome")],
-    write: ["--write", "--files-ignore-unknown=true", "."],
-    stdin: (p) => [`--stdin-file-path=${p}`],
-    formats: (ext) => !BIOME_SKIPS.has(ext),
+    // Skips the languages it does not format, also when given one such file (`--refresh-excludes`)
+    write: ["--write", "--files-ignore-unknown=true", "--no-errors-on-unmatched"],
   }),
 };
 export const MAIN_TOOLS = ["prettier", "prettier+oxc", "oxfmt"];

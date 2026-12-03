@@ -10,9 +10,10 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
-  statSync,
+  lstatSync,
   writeFileSync,
 } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -39,8 +40,8 @@ const run = (cmd, args, opts) => execFileSync(cmd, args, { encoding: "utf8", ...
 export const versionsFile = join(WORK, "tools", "oxfmt-versions.json");
 
 function writeConfigs() {
-  rmSync(join(WORK, "configs"), { recursive: true, force: true });
-  mkdirSync(join(WORK, "configs"), { recursive: true });
+  mkdirSync(WORK, { recursive: true });
+  for (const f of readdirSync(WORK)) if (/^bench\..+\.json$/.test(f)) rmSync(join(WORK, f));
   // The base configs, and those of each scenario that adds to them
   for (const s of [{}, ...SCENARIOS.filter((s) => s.config)]) {
     for (const [tool, config] of Object.entries(configsOf(s))) {
@@ -101,13 +102,21 @@ function installOlderOxfmt() {
 }
 
 function cloneRepo(s) {
-  const dir = join(WORK, "repos", `${s.repo.replace("/", "__")}-${s.sha.slice(0, 7)}`);
+  // With `files`, only those (a sparse checkout, in a directory of its own)
+  const id = `${s.repo.replace("/", "__")}-${s.sha.slice(0, 7)}${s.files ? `-${s.name}` : ""}`;
+  const dir = join(WORK, "repos", id);
   if (existsSync(join(dir, ".done"))) return dir;
   console.log(`Fetching ${s.repo}@${s.sha.slice(0, 7)}`);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   run("git", ["init", "-q"], { cwd: dir });
-  run("git", ["fetch", "-q", "--depth=1", `https://github.com/${s.repo}`, s.sha], {
+  if (s.files) {
+    run("git", ["sparse-checkout", "set", "--no-cone", ...s.files.map((f) => `/${f}`)], {
+      cwd: dir,
+    });
+  }
+  const filter = s.files ? ["--filter=blob:none"] : [];
+  run("git", ["fetch", "-q", "--depth=1", ...filter, `https://github.com/${s.repo}`, s.sha], {
     cwd: dir,
     stdio: "inherit",
   });
@@ -143,7 +152,8 @@ function selectFiles(s, repoDir, excludes) {
         !excludes.has(f),
     )
     .filter((f) => {
-      const st = statSync(join(repoDir, f), { throwIfNoEntry: false });
+      // Not symlinks: they would point outside the corpus, or to a file already in it
+      const st = lstatSync(join(repoDir, f), { throwIfNoEntry: false });
       return st?.isFile() && st.size <= MAX_FILE_BYTES;
     });
 }
@@ -177,7 +187,8 @@ export const restoreArgv = (s) => [
 ];
 export const restore = (s) => run(restoreArgv(s)[0], restoreArgv(s).slice(1));
 
-// Each file through each tool that takes it, on stdin: exit code 0 = formatted, anything else = rejected
+// Each file through each tool, in place as `bench.mjs` runs them (stdin can differ, e.g. in which config applies):
+// exit code 0 = formatted, anything else = rejected
 async function refreshExcludes(s, repoDir) {
   const files = buildCorpus(s, repoDir, new Set());
   // In `run/`, where a config may point (the Tailwind config)
@@ -189,13 +200,11 @@ async function refreshExcludes(s, repoDir) {
     while (next < files.length) {
       const f = files[next++];
       const source = readFileSync(join(cwd, f));
-      for (const t of toolsOf(s).filter((t) => TOOLS[t].formats?.(extname(f).slice(1)) ?? true)) {
-        const [cmd, ...args] = TOOLS[t].stdin(s, f);
+      for (const t of toolsOf(s)) {
+        writeFileSync(join(cwd, f), source);
+        const [cmd, ...args] = TOOLS[t].run(s, undefined, f);
         const code = await new Promise((resolve) => {
-          const p = spawn(cmd, args, { cwd, stdio: ["pipe", "ignore", "ignore"] });
-          p.on("close", resolve);
-          p.stdin.on("error", () => {}); // a tool may exit before reading everything
-          p.stdin.end(source);
+          spawn(cmd, args, { cwd, stdio: "ignore" }).on("close", resolve);
         });
         if (code !== 0) rejected.set(f, [...(rejected.get(f) ?? []), t]);
       }
