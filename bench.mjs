@@ -117,9 +117,10 @@ function stats(files) {
 }
 
 // Files oxfmt sent (in whole or in part) to Prettier, from its own tracing spans
+// (the first run of a scenario: its restore also makes `run/`, the cwd of `stdin` scenarios)
 function countDelegated(s, argv, input) {
-  if (!input) restore(s);
-  const { stderr } = spawnSync(argv[0], argv.slice(1), {
+  restore(s);
+  const { stderr, error } = spawnSync(argv[0], argv.slice(1), {
     cwd: join(corpusDir(s), "run"),
     input: input && readFileSync(input),
     stdio: ["pipe", "ignore", "pipe"],
@@ -127,6 +128,7 @@ function countDelegated(s, argv, input) {
     encoding: "utf8",
     maxBuffer: 1 << 30,
   });
+  if (error) throw error;
   const paths = new Set();
   for (const line of stripVTControlCharacters(stderr).split("\n")) {
     if (/oxfmt::external::(format_file|format_embedded_doc|sort_tailwind)\b/.test(line)) {
