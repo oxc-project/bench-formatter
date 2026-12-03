@@ -63,7 +63,73 @@ node setup.mjs --refresh-excludes      # after bumping a commit in config.mjs
 
 <!-- BENCHMARK_RESULTS_START -->
 
-Updated by CI.
+2026-12-03 · Neoverse-N2, 4 threads / Neoverse-V3, 4 threads · Linux 7.0.0-1020-azure · Node.js v26.14.0
+
+Prettier 3.10.1 (plugin-oxc 0.2.4) · oxfmt 0.81.0 · bun 1.4.5 · tidy 2.1.2 · Biome 2.6.9
+
+Times are medians of every run (each tool formats a fresh copy in place), ± their standard deviation. ⚠️: some runs exited with an error.
+
+### oxfmt vs Prettier
+
+Time:
+
+| Scenario                                                      |  Files |      Prettier | Prettier + plugin-oxc |      oxfmt | oxfmt vs Prettier | Files oxfmt sent to Prettier |
+| ------------------------------------------------------------- | -----: | ------------: | --------------------: | ---------: | ----------------: | ---------------------------: |
+| A handful of staged files (Outline)                           |      5 |    430 ms ±1% |            367 ms ±4% |  43 ms ±3% |      10.0x faster |                            0 |
+| One large file (TypeScript's parser.ts, 540 KB)               |      1 |  508 ms ±1.0% |          363 ms ±0.5% |  35 ms ±2% |      14.6x faster |                            0 |
+| Web app (Outline)                                             |  2,686 |   25.24 s ±3% |         20.65 s ±0.2% | 401 ms ±4% |      62.9x faster |                            0 |
+| Large monorepo (VS Code)                                      | 19,873 |  310.63 s ±1% |        260.79 s ±0.9% | 3.38 s ±2% |      92.0x faster |                            0 |
+| SvelteKit site (svelte.dev)                                   |  1,712 |   16.89 s ±1% |         16.85 s ±0.9% | 3.49 s ±1% |       4.8x faster |                          759 |
+| Docs site with MDX and Astro (Starlight)                      |    916 |   13.34 s ±2% |           13.16 s ±4% | 4.75 s ±5% |       2.8x faster |                          400 |
+| Sorting imports, package.json and Tailwind classes (Continue) |  2,158 | 27.94 s ±0.6% |         24.13 s ±0.9% | 1.14 s ±5% |      24.6x faster |                          181 |
+
+Peak memory (RSS):
+
+| Scenario                                                      | Prettier | Prettier + plugin-oxc |  oxfmt |
+| ------------------------------------------------------------- | -------: | --------------------: | -----: |
+| A handful of staged files (Outline)                           |   139 MB |                131 MB |  95 MB |
+| One large file (TypeScript's parser.ts, 540 KB)               |   237 MB |                184 MB | 100 MB |
+| Web app (Outline)                                             |   506 MB |                316 MB | 135 MB |
+| Large monorepo (VS Code)                                      |   719 MB |                525 MB | 178 MB |
+| SvelteKit site (svelte.dev)                                   |   428 MB |                386 MB | 743 MB |
+| Docs site with MDX and Astro (Starlight)                      |   431 MB |                393 MB | 844 MB |
+| Sorting imports, package.json and Tailwind classes (Continue) |   624 MB |                544 MB | 440 MB |
+
+### For reference: bun fmt, tidy and Biome
+
+Time (oxfmt − startup: minus its time on a single, already formatted file, on the same runner):
+
+| Scenario                                        |      oxfmt | oxfmt − startup |    bun fmt |        tidy |        Biome |
+| ----------------------------------------------- | ---------: | --------------: | ---------: | ----------: | -----------: |
+| A handful of staged files (Outline)             |  43 ms ±3% |          0.0 ms | 6.8 ms ±2% |  3.9 ms ±5% |    49 ms ±1% |
+| One large file (TypeScript's parser.ts, 540 KB) |  35 ms ±2% |          8.2 ms |  10 ms ±8% | 22 ms ±1.0% |  61 ms ±1.0% |
+| Web app (Outline)                               | 401 ms ±4% |          356 ms | 371 ms ±8% |  372 ms ±6% |   829 ms ±3% |
+| Large monorepo (VS Code)                        | 3.38 s ±2% |          3.33 s | 3.26 s ±2% |  3.66 s ±1% | 9.30 s ±0.7% |
+
+Startup:
+
+| Tool                  | Runs as                                   |       Time | Peak memory (RSS) |
+| --------------------- | ----------------------------------------- | ---------: | ----------------: |
+| Prettier              | Node.js                                   | 101 ms ±1% |             69 MB |
+| Prettier + plugin-oxc | Node.js, with a native addon (the parser) |  91 ms ±1% |             70 MB |
+| oxfmt                 | Node.js, with a native addon              |  43 ms ±2% |             84 MB |
+| bun fmt               | Native binary                             | 4.1 ms ±4% |             15 MB |
+| tidy                  | Native binary                             | 1.9 ms ±5% |              4 MB |
+| Biome                 | Node.js launcher, then the native binary  |  42 ms ±2% |             48 MB |
+
+### oxfmt releases
+
+Instructions executed (median ± σ, then the change from the release before):
+
+| Scenario                                                      |        0.79.0 |                0.80.0 |                0.81.0 |
+| ------------------------------------------------------------- | ------------: | --------------------: | --------------------: |
+| A handful of staged files (Outline)                           |    0.16 G ±2% |    0.16 G ±1% (-1.3%) |    0.16 G ±2% (+3.5%) |
+| One large file (TypeScript's parser.ts, 540 KB)               |  0.23 G ±0.8% |    0.23 G ±1% (-0.5%) |  0.23 G ±0.8% (+1.9%) |
+| Web app (Outline)                                             |  3.18 G ±0.0% |  3.11 G ±0.0% (-2.2%) |  3.14 G ±0.1% (+1.0%) |
+| Large monorepo (VS Code)                                      | 54.91 G ±0.0% | 53.83 G ±0.0% (-2.0%) | 53.98 G ±0.0% (+0.3%) |
+| SvelteKit site (svelte.dev)                                   |   47.01 G ±1% | 46.77 G ±0.7% (-0.5%) | 46.67 G ±1.0% (-0.2%) |
+| Docs site with MDX and Astro (Starlight)                      | 80.17 G ±0.8% |   79.84 G ±1% (-0.4%) | 80.32 G ±0.9% (+0.6%) |
+| Sorting imports, package.json and Tailwind classes (Continue) |   13.12 G ±4% |   13.26 G ±3% (+1.1%) |   13.62 G ±2% (+2.7%) |
 
 <!-- BENCHMARK_RESULTS_END -->
 
