@@ -91,15 +91,16 @@ function measure(group, commands, { cwd, prepare, warmup = 0 }) {
 function stats(files) {
   const ms = files.flatMap((f) => JSON.parse(readFileSync(f, "utf8")).results[0].measurements);
   const col = (key) => ms.map((m) => m[key]?.value).filter((v) => v !== undefined);
+  const dist = (xs) => ({ median: median(xs), stddev: stddev(xs) });
   const instructions = col("instructions");
   const wall = col("time_wall_clock");
   return {
     n: ms.length,
     failures: ms.filter((m) => m.exit_code !== 0).length,
-    wall: { min: Math.min(...wall), median: median(wall), stddev: stddev(wall) },
-    user: median(col("time_user")),
+    wall: { min: Math.min(...wall), ...dist(wall) },
+    user: dist(col("time_user")),
     rss: median(col("memory_peak_resident")),
-    instructions: instructions.length ? median(instructions) : null,
+    instructions: instructions.length ? dist(instructions) : null,
   };
 }
 

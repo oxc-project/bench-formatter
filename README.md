@@ -32,8 +32,9 @@ minus the ones any compared tool fails to format ([`excludes/`](./excludes)).
 - Each tool runs as its docs install it first: the npm package for Prettier, oxfmt and Biome
   (Node.js, then a native addon or binary; see the startup table), the native binary for bun fmt and tidy
 - "Files oxfmt sent to Prettier" comes from oxfmt's own tracing (`OXC_LOG`)
-- oxfmt releases are compared by instructions executed: they vary by about 1% between runs, where times vary by 5% or more,
-  so older releases get fewer runs and no pause
+- oxfmt releases are compared by instructions executed, which heat and clock speed do not move,
+  so older releases get fewer runs and no pause.
+  They still vary by 1 to 4% between runs (JIT, GC and threads; see ±), so smaller changes may be noise
 
 ## Notes
 

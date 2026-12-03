@@ -37,11 +37,13 @@ const RUNS_AS = {
   tidy: "Native binary",
   biome: "Node.js launcher, then the native binary",
 };
-const wall = ({ wall: { median, stddev } }) => {
-  if (stddev == null) return time(median);
+// σ relative to the median, where there are 2 runs or more
+const pm = ({ median, stddev }) => {
+  if (stddev == null) return "";
   const p = (stddev / median) * 100;
-  return `${time(median)} ±${p < 1 ? p.toFixed(1) : p.toFixed(0)}%`;
+  return ` ±${p < 1 ? p.toFixed(1) : p.toFixed(0)}%`;
 };
+const wall = (x) => `${time(x.wall.median)}${pm(x.wall)}`;
 
 // In `SCENARIOS` order; each scenario keeps the startup of its own run (runner)
 export function merge(runs) {
@@ -130,7 +132,7 @@ export function render({ meta, scenarios }) {
     );
   }
 
-  // Instructions barely vary between runs, so they show small changes that times hide
+  // Instructions do not depend on heat or clock speed, so they show small changes that times hide
   const versions = meta.oxfmtVersions;
   const label = (ver) => (ver === versions.at(-1) ? "oxfmt" : `oxfmt@${ver}`);
   const instr = scenarios.every((s) =>
@@ -139,8 +141,8 @@ export function render({ meta, scenarios }) {
   out.push("", "### oxfmt releases", "");
   out.push(
     instr
-      ? "Instructions executed (median):"
-      : "User time (median; instructions not available here):",
+      ? "Instructions executed (median ± σ, then the change from the release before):"
+      : "User time (median ± σ, then the change from the release before; instructions not available here):",
     "",
   );
   out.push(
@@ -154,11 +156,11 @@ export function render({ meta, scenarios }) {
           s.title,
           ...vals.map((x, i) => {
             if (!x) return "-";
-            const shown = instr ? `${(x / 1e9).toFixed(2)} G` : time(x);
-            const prev = vals[i - 1];
-            return prev
-              ? `${shown} (${x >= prev ? "+" : ""}${(((x - prev) / prev) * 100).toFixed(1)}%)`
-              : shown;
+            const shown = `${instr ? `${(x.median / 1e9).toFixed(2)} G` : time(x.median)}${pm(x)}`;
+            const prev = vals[i - 1]?.median;
+            if (!prev) return shown;
+            const change = ((x.median - prev) / prev) * 100;
+            return `${shown} (${change >= 0 ? "+" : ""}${change.toFixed(1)}%)`;
           }),
         ];
       }),
