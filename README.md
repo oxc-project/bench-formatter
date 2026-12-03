@@ -29,8 +29,8 @@ minus the ones any compared tool fails to format ([`excludes/`](./excludes)).
 - On CI, each scenario runs on its own runner: compare tools within a scenario, not across them
 - Each tool runs on its own, in an order that rotates between rounds
 - [hyperfine](https://github.com/sharkdp/hyperfine) 2 records wall time, user time, peak RSS and instructions
-- oxfmt is the npm package, as users run it (Node.js and a native addon);
-  the others run their native binary directly (Biome's npm `bin` is a Node.js launcher, see the startup table)
+- Each tool runs as its docs install it first: the npm package for Prettier, oxfmt and Biome
+  (Node.js, then a native addon or binary; see the startup table), the native binary for bun fmt and tidy
 - "Files oxfmt sent to Prettier" comes from oxfmt's own tracing (`OXC_LOG`)
 - oxfmt releases are compared by instructions executed: they vary by about 1% between runs, where times vary by 5% or more,
   so older releases get fewer runs and no pause

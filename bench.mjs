@@ -139,6 +139,13 @@ function probe(s, commands) {
   return took;
 }
 
+// Node.js reports "unknown" on Arm Linux, where lscpu has the core's name
+function cpuModel() {
+  const model = cpus()[0].model.trim();
+  if (model !== "unknown" || process.platform !== "linux") return model;
+  return execFileSync("lscpu", { encoding: "utf8" }).match(/^Model name:\s*(.+)$/m)?.[1] ?? model;
+}
+
 function version(cmd) {
   return execFileSync(cmd[0], cmd.slice(1), { encoding: "utf8" })
     .trim()
@@ -164,11 +171,6 @@ function main() {
       argv: TOOLS[t].run(startup),
       runs: 20,
     }));
-    startupCommands.push({
-      label: "Biome (npm launcher)",
-      argv: [BIN.biomeNpm, ...TOOLS.biome.run(startup).slice(1)],
-      runs: 20,
-    });
     console.log("Startup");
     startupResults = measure("startup", startupCommands, { cwd: startupDir, warmup: 3 });
   }
@@ -208,7 +210,7 @@ function main() {
     meta: {
       date: new Date().toISOString().slice(0, 10),
       os: `${type()} ${release()}`,
-      cpu: `${cpus()[0].model.trim()}, ${availableParallelism()} threads`,
+      cpu: `${cpuModel()}, ${availableParallelism()} threads`,
       node: process.version,
       rounds: ROUNDS,
       versions: {
@@ -217,7 +219,7 @@ function main() {
         oxfmt: oxfmtVersions.at(-1),
         bun: version([BIN.bun(), "--version"]),
         tidy: TIDY.version,
-        biome: version([BIN.biome(), "--version"]),
+        biome: version([BIN.biome, "--version"]),
       },
       oxfmtVersions,
     },

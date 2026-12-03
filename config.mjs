@@ -193,16 +193,16 @@ export const pkgVersion = (pkg) => require(`${pkg}/package.json`).version;
 const resolveIn = (pkg, sub) => createRequire(require.resolve(`${pkg}/package.json`)).resolve(sub);
 const resolveBin = (pkg, bin) => join(dirname(require.resolve(`${pkg}/package.json`)), bin);
 
-// Native binaries are run directly: Biome's npm `bin` is a Node.js launcher,
-// and bun's needs a postinstall script we do not allow
+// Each tool as its docs install it first: the npm package, but bun's native binary
+// (its npm `bin` needs a postinstall script we do not allow)
 const BUN_PKG =
   { "darwin-arm64": "darwin-aarch64", "linux-arm64": "linux-aarch64" }[PLATFORM] ?? PLATFORM;
 export const BIN = {
   prettier: resolveBin("prettier", "bin/prettier.cjs"),
   oxfmt: resolveBin("oxfmt", "bin/oxfmt"),
   bun: () => resolveIn("bun", `@oven/bun-${BUN_PKG}/bin/bun`),
-  biome: () => resolveIn("@biomejs/biome", `@biomejs/cli-${PLATFORM}/biome`),
-  biomeNpm: resolveBin("@biomejs/biome", "bin/biome"),
+  // A Node.js launcher of the native binary
+  biome: resolveBin("@biomejs/biome", "bin/biome"),
   tidy: join(WORK, "tools", `tidy-${TIDY.version}`, "tidy"),
   oxfmtAt: (version) => join(WORK, "tools", `oxfmt-${version}`, "node_modules/oxfmt/bin/oxfmt"),
 };
@@ -269,7 +269,7 @@ export const TOOLS = {
   }),
   biome: tool({
     name: "Biome",
-    cli: (s) => [BIN.biome(), "format", "--config-path", cfg(s, "biome")],
+    cli: (s) => [BIN.biome, "format", "--config-path", cfg(s, "biome")],
     // Skips the languages it does not format, also when given one such file (`--refresh-excludes`)
     write: ["--write", "--files-ignore-unknown=true", "--no-errors-on-unmatched"],
   }),

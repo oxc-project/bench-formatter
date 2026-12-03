@@ -22,6 +22,9 @@ concurrency:
 
 env:
   BENCH_WORK_DIR: /tmp/bench-formatter
+  # Fewer runs on PRs, which check that the benchmark works; main and update-readme.yml run it all
+  ROUNDS: ${{ github.event_name == 'pull_request' && 1 || 2 }}
+  ROUND_BUDGET_SEC: ${{ github.event_name == 'pull_request' && 10 || 30 }}
 
 jobs:
   scenarios:

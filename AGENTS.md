@@ -39,7 +39,7 @@ so no tool skips files through an ignore file.
 - Every tool gets its config by flag, as `bench.<tool>.<base|scenario>.json`, a name no tool looks for,
   right under the real path of `$BENCH_WORK_DIR`: Biome applies the parser options of `--config-path` only to files under the config's directory
 - `--refresh-excludes` runs each tool on each file in place, as the benchmark does: stdin can behave differently (Biome's config above, `package.json` `type`)
-- Native tools (bun, Biome) run their binary directly; oxfmt and Prettier run as their npm `bin`
+- Each tool runs as its docs install it first: the npm `bin` of Prettier, oxfmt and Biome, the native binary of bun and tidy
 - A scenario's `config` adds to the base configs of Prettier and oxfmt (`configsOf`); plugin-oxc is prepended for `prettier+oxc`
 - A scenario with a language oxfmt hands to Prettier enables it in both (`DELEGATED`), so both load the same plugins
 

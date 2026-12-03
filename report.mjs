@@ -18,8 +18,9 @@ const mb = (b) => `${(b / 2 ** 20).toFixed(0)} MB`;
 const warn = (r) => (r.failures ? " ⚠️" : "");
 const cell = (r, f) => (r ? `${f(r)}${warn(r)}` : "-");
 const row = (cells) => `| ${cells.join(" | ")} |`;
-const table = (head, rows) =>
-  [row(head), row(head.map((_, i) => (i ? "---:" : "---"))), ...rows.map(row)].join("\n");
+// The first `left` columns are text, the others numbers
+const table = (head, rows, left = 1) =>
+  [row(head), row(head.map((_, i) => (i < left ? "---" : "---:"))), ...rows.map(row)].join("\n");
 // One row per scenario, one column per tool
 const byTool = (scenarios, tools, f) =>
   table(
@@ -27,6 +28,15 @@ const byTool = (scenarios, tools, f) =>
     scenarios.map((s) => [s.title, ...tools.map((t) => cell(s.results[t], f))]),
   );
 // With σ relative to the median, where there are 2 runs or more
+// What each tool starts, which its startup mostly comes down to
+const RUNS_AS = {
+  prettier: "Node.js",
+  "prettier+oxc": "Node.js, with a native addon (the parser)",
+  oxfmt: "Node.js, with a native addon",
+  bun: "Native binary",
+  tidy: "Native binary",
+  biome: "Node.js launcher, then the native binary",
+};
 const wall = ({ wall: { median, stddev } }) => {
   if (stddev == null) return time(median);
   const p = (stddev / median) * 100;
@@ -108,8 +118,14 @@ export function render({ meta, scenarios }) {
     out.push("", "Startup:", "");
     out.push(
       table(
-        ["Tool", "Time", "Peak memory (RSS)"],
-        Object.entries(ref[0].startup).map(([t, x]) => [name(t), cell(x, wall), mb(x.rss)]),
+        ["Tool", "Runs as", "Time", "Peak memory (RSS)"],
+        Object.entries(ref[0].startup).map(([t, x]) => [
+          name(t),
+          RUNS_AS[t] ?? "-",
+          cell(x, wall),
+          mb(x.rss),
+        ]),
+        2,
       ),
     );
   }
