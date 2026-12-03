@@ -19,9 +19,11 @@ const mb = (b) => `${(b / 2 ** 20).toFixed(0)} MB`;
 const warn = (r) => (r.failures ? " ⚠️" : "");
 const cell = (r, f) => (r ? `${f(r)}${warn(r)}` : "-");
 const row = (cells) => `| ${cells.join(" | ")} |`;
-// The first `left` columns are text, the others numbers
-const table = (head, rows, left = 1) =>
-  [row(head), row(head.map((_, i) => (i < left ? "---" : "---:"))), ...rows.map(row)].join("\n");
+// `align`: one letter per column, `l` for text; the columns past it are numbers
+const table = (head, rows, align = "l") => {
+  const sep = head.map((_, i) => (align[i] === "l" ? "---" : "---:"));
+  return [row(head), row(sep), ...rows.map(row)].join("\n");
+};
 // One row per scenario, one column per tool
 const byTool = (scenarios, tools, f) =>
   table(
@@ -94,7 +96,7 @@ export function render({ meta, scenarios }) {
           s.note ?? "",
         ];
       }),
-      2,
+      "llrlrl",
     ),
   );
 
@@ -154,7 +156,7 @@ export function render({ meta, scenarios }) {
           cell(x, wall),
           mb(x.rss),
         ]),
-        2,
+        "ll",
       ),
     );
   }
