@@ -2,15 +2,10 @@ name: CI
 
 on:
   workflow_dispatch:
-  # From update-readme.yml, which renders the results artifacts into README.md
+  # From main.yml, on pushes to main: so that one run there both benches and updates README.md
   workflow_call:
   pull_request:
     types: [opened, synchronize]
-    paths-ignore:
-      - "README.md"
-  push:
-    branches:
-      - main
     paths-ignore:
       - "README.md"
 
@@ -22,7 +17,7 @@ concurrency:
 
 env:
   BENCH_WORK_DIR: /tmp/bench-formatter
-  # Fewer runs on PRs, which check that the benchmark works; main and update-readme.yml run it all
+  # Fewer runs on PRs, which check that the benchmark works; main.yml and manual runs run it all
   ROUNDS: ${{ github.event_name == 'pull_request' && 1 || 2 }}
   ROUND_BUDGET_SEC: ${{ github.event_name == 'pull_request' && 10 || 30 }}
 
