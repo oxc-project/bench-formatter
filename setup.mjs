@@ -149,7 +149,8 @@ function selectFiles(s, repoDir, excludes) {
         exts.has(extname(f).slice(1)) &&
         !CONFIG_FILE.test(basename(f)) &&
         !LOCK_FILE.test(basename(f)) &&
-        !excludes.has(f),
+        !excludes.has(f) &&
+        !s.ignore?.test(f),
     )
     .filter((f) => {
       // Not symlinks: they would point outside the corpus, or to a file already in it
@@ -187,7 +188,7 @@ export const restoreArgv = (s) => [
 ];
 export const restore = (s) => run(restoreArgv(s)[0], restoreArgv(s).slice(1));
 
-// Each file through each tool, in place as `bench.mjs` runs them (stdin can differ, e.g. in which config applies):
+// Each file through each tool, in place as `bench.mjs` runs them (except `stdin` scenarios; stdin can differ, e.g. in which config applies):
 // exit code 0 = formatted, anything else = rejected
 async function refreshExcludes(s, repoDir) {
   const files = buildCorpus(s, repoDir, new Set());

@@ -43,7 +43,8 @@ jobs:
   bench:
     name: Bench (${{ matrix.scenario }})
     needs: scenarios
-    # Arm runners have the same CPU (Azure Cobalt 100), where x64 ones vary from job to job
+    # Arm runners mostly have one CPU (Neoverse-N2, at times V3), where x64 ones vary from job to job,
+    # and they expose the instruction counter
     runs-on: ubuntu-24.04-arm
     strategy:
       fail-fast: false

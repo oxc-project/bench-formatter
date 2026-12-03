@@ -1,0 +1,2 @@
+packages/hoppscotch-cli/src/__tests__/e2e/fixtures/collections/malformed-coll.json  # oxfmt, prettier, prettier+oxc
+packages/hoppscotch-common/src/types/post-request.d.ts  # oxfmt, prettier, prettier+oxc

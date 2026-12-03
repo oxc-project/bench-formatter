@@ -14,7 +14,7 @@ Uses hyperfine 2 for wall/user time, peak RSS and instructions.
 pnpm run bench          # node setup.mjs && node bench.mjs
 pnpm run update-readme  # ... && node report.mjs --write
 
-node bench.mjs app svelte           # some scenarios only
+node bench.mjs react svelte         # some scenarios only
 node setup.mjs --refresh-excludes   # after bumping a scenario's sha
 ```
 
@@ -38,7 +38,8 @@ so no tool skips files through an ignore file.
 - Repos are only a source of files: their formatter configs are not copied (see the table below)
 - Every tool gets its config by flag, as `bench.<tool>.<base|scenario>.json`, a name no tool looks for,
   right under the real path of `$BENCH_WORK_DIR`: Biome applies the parser options of `--config-path` only to files under the config's directory
-- `--refresh-excludes` runs each tool on each file in place, as the benchmark does: stdin can behave differently (Biome's config above, `package.json` `type`)
+- `--refresh-excludes` runs each tool on each file in place, as the benchmark does
+  (except `stdin` scenarios): stdin can behave differently (Biome's config above, `package.json` `type`)
 - Each tool runs as its docs install it first: the npm `bin` of Prettier, oxfmt and Biome, the native binary of bun and tidy
 - A scenario's `config` adds to the base configs of Prettier and oxfmt (`configsOf`); plugin-oxc is prepended for `prettier+oxc`
 - A scenario with a language oxfmt hands to Prettier enables it in both (`DELEGATED`), so both load the same plugins
@@ -55,7 +56,7 @@ Nested configs, as tested:
 
 ### Adding a scenario
 
-1. Add an entry to `SCENARIOS` in `config.mjs` (`repo`, `sha`, `exts` or `files`, optional `config`, `reference`, `patch`)
+1. Add an entry to `SCENARIOS` in `config.mjs` (`name`, `title`, `repo`, `sha`, `exts` or `files`, optional `note`, `ignore`, `stdin`, `config`, `reference`, `patch`; see the comment above it)
 2. `node setup.mjs --refresh-excludes <name>` and commit `excludes/<name>.txt`
 
 ## External Tool Requirements
