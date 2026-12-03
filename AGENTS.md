@@ -67,4 +67,4 @@ Nested configs, as tested:
 ## CI
 
 - `ci.yml`: runs the benchmark on PRs and (called by `main.yml`) on pushes to main, one job per scenario (a matrix of `SCENARIOS`), and renders the merged results into the job summary
-- `main.yml`: on pushes to main, calls `ci.yml` (so it runs once), and on a `pnpm-lock.yaml` change renders its artifacts into README and opens an auto-merged PR
+- `main.yml`: on pushes to main, calls `ci.yml` (so it runs once), and on a `pnpm-lock.yaml` change renders its artifacts into README and opens a PR (merged by hand)

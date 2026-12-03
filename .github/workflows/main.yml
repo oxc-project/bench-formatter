@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # Push the auto/update-readme branch.
-      pull-requests: write # Create and auto-merge the README PR.
+      pull-requests: write # Create the README PR (merged by hand).
     steps:
       - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         id: app-token
@@ -52,7 +52,6 @@ jobs:
       - run: node report.mjs --write results/*/results.json
 
       - uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
-        id: cpr
         with:
           token: ${{ steps.app-token.outputs.token }}
           branch: auto/update-readme
@@ -61,9 +60,3 @@ jobs:
           commit-message: "chore: update benchmark results in README"
           body: Automated benchmark results update, triggered by a change to `pnpm-lock.yaml` or by hand.
           add-paths: README.md
-
-      - if: steps.cpr.outputs.pull-request-number
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          PR_NUMBER: ${{ steps.cpr.outputs.pull-request-number }}
-        run: gh pr merge --squash --auto --delete-branch "$PR_NUMBER"
