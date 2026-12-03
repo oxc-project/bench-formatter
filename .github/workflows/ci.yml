@@ -70,8 +70,13 @@ jobs:
       # Let hyperfine read the instruction counter (Ubuntu disallows it by default)
       - run: sudo sysctl -w kernel.perf_event_paranoid=1
 
-      - run: node setup.mjs ${{ matrix.scenario }}
-      - run: node bench.mjs ${{ matrix.scenario }}
+      # Through env, not `${{ }}` in the script (zizmor: template-injection)
+      - run: node setup.mjs "$SCENARIO"
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+      - run: node bench.mjs "$SCENARIO"
+        env:
+          SCENARIO: ${{ matrix.scenario }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
