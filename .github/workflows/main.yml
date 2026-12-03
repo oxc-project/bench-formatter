@@ -1,17 +1,18 @@
-name: Update README
+name: Main
 
 on:
+  # Updates README.md whatever changed
   workflow_dispatch:
   push:
     branches:
       - main
-    paths:
-      - "pnpm-lock.yaml"
+    paths-ignore:
+      - "README.md"
 
 permissions: {}
 
 concurrency:
-  group: update-readme
+  group: main
   cancel-in-progress: false
 
 jobs:
@@ -21,6 +22,8 @@ jobs:
   update:
     name: Update README
     needs: bench
+    # When the dependencies change (from the files of the pushed commits, at most 20 of them)
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(toJSON(github.event.commits.*.modified), '"pnpm-lock.yaml"') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # Push the auto/update-readme branch.
@@ -56,7 +59,7 @@ jobs:
           delete-branch: true
           title: "chore: update benchmark results in README"
           commit-message: "chore: update benchmark results in README"
-          body: Automated benchmark results update triggered by a change to `pnpm-lock.yaml`.
+          body: Automated benchmark results update, triggered by a change to `pnpm-lock.yaml` or by hand.
           add-paths: README.md
 
       - if: steps.cpr.outputs.pull-request-number
