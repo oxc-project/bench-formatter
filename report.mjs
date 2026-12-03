@@ -80,23 +80,16 @@ export function render({ meta, scenarios }) {
   out.push("", "### Scenarios", "");
   out.push(
     table(
-      ["Scenario", "Files from", "Files", "Languages", "Sent to Prettier", "Notes"],
+      ["Scenario", "Files from", "Files", "Sent to Prettier", "Notes"],
       scenarios.map((s) => {
-        // The 4 most common, then the rest
+        // The total, then by language, most common first
         const langs = Object.entries(s.languages).sort((a, b) => b[1] - a[1]);
-        const shown = langs.slice(0, 4).map(([ext, c]) => `${ext} ${n(c)}`);
-        if (langs.length > 4) shown.push(`${langs.length - 4} more`);
+        const total = n(langs.reduce((a, [, c]) => a + c, 0));
+        const files = `${total}: ${langs.map(([ext, c]) => `${ext} ${n(c)}`).join(" · ")}`;
         const at = `[${s.repo}@${s.sha.slice(0, 7)}](https://github.com/${s.repo}/tree/${s.sha})`;
-        return [
-          s.title,
-          at,
-          n(langs.reduce((a, [, c]) => a + c, 0)),
-          shown.join(" · "),
-          n(s.delegated),
-          s.note ?? "",
-        ];
+        return [s.title, at, files, n(s.delegated), s.note ?? ""];
       }),
-      "llrlrl",
+      "lllrl",
     ),
   );
 
