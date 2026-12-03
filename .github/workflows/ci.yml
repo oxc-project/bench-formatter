@@ -2,6 +2,8 @@ name: CI
 
 on:
   workflow_dispatch:
+  # From update-readme.yml, which renders the results artifacts into README.md
+  workflow_call:
   pull_request:
     types: [opened, synchronize]
     paths-ignore:
@@ -18,37 +20,87 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.ref_name != 'main' }}
 
+env:
+  BENCH_WORK_DIR: /tmp/bench-formatter
+  # Fewer runs on PRs, which check that the benchmark works; main and update-readme.yml run it all
+  ROUNDS: ${{ github.event_name == 'pull_request' && 1 || 2 }}
+  ROUND_BUDGET_SEC: ${{ github.event_name == 'pull_request' && 10 || 30 }}
+
 jobs:
-  ci:
-    name: CI
+  scenarios:
+    name: Scenarios
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.list.outputs.names }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@3754dd7dbdb32bd8f6d28b6043de13ad3a75f21f # v1.21.1
+        with:
+          cache: true
+
+      - id: list
+        run: node -e 'import("./config.mjs").then((c) => console.log(`names=${JSON.stringify(c.SCENARIOS.map((s) => s.name))}`))' >> "$GITHUB_OUTPUT"
+
+  # One runner per scenario: tools are only compared within a scenario, on the same runner
+  bench:
+    name: Bench (${{ matrix.scenario }})
+    needs: scenarios
+    # Arm runners have the same CPU (Azure Cobalt 100), where x64 ones vary from job to job
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: ${{ fromJSON(needs.scenarios.outputs.names) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@3754dd7dbdb32bd8f6d28b6043de13ad3a75f21f # v1.21.1
+        with:
+          cache: true
+
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: hyperfine@2
+
+      # Let hyperfine read the instruction counter (Ubuntu disallows it by default)
+      - run: sudo sysctl -w kernel.perf_event_paranoid=1
+
+      # Through env, not `${{ }}` in the script (zizmor: template-injection)
+      - run: node setup.mjs "$SCENARIO"
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+      - run: node bench.mjs "$SCENARIO"
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-${{ matrix.scenario }}
+          path: ${{ env.BENCH_WORK_DIR }}/results.json
+
+  report:
+    name: Report
+    needs: bench
+    # Also the scenarios that finished, when some failed
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # These are not required step, but CI can be faster with cache
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          repository: outline/outline
-          path: bench-js-no-embedded/data
-      # storybookjs/storybook's default branch contains gitlinks under .external/
-      # without a .gitmodules file, which makes actions/checkout's post-job
-      # submodule cleanup fail. Use a plain shallow clone instead.
-      - run: git clone --depth=1 https://github.com/storybookjs/storybook.git bench-mixed-embedded/data
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          repository: continuedev/continue
-          path: bench-full-features/data
-
       - uses: voidzero-dev/setup-vp@3754dd7dbdb32bd8f6d28b6043de13ad3a75f21f # v1.21.1
         with:
           cache: true
 
-      - uses: taiki-e/install-action@f7e5d7c961414b23f5b25b2da9294395d08513ad # v2.87.26
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          tool: hyperfine
+          pattern: results-*
+          path: results
 
-      - run: vp run bench
+      - run: node report.mjs results/*/results.json >> "$GITHUB_STEP_SUMMARY"
