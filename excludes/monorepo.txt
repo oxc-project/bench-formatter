@@ -1,22 +1,21 @@
-.github/skills/setup-environment/SKILL.md  # biome
-extensions/copilot/src/extension/prompts/node/test/fixtures/5710.selection.ts  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/copilot/src/extension/prompts/node/test/fixtures/bracketPairsTree.summarized.ts  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/copilot/src/extension/prompts/node/test/fixtures/codeEditorWidget.1.summarized.ts  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/copilot/src/extension/prompts/node/test/fixtures/codeEditorWidget.2.summarized.ts  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/copilot/src/extension/prompts/node/test/fixtures/codeEditorWidget.3.summarized.ts  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/copilot/src/extension/prompts/node/test/fixtures/extHost.api.impl.selection.ts  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/copilot/src/extension/prompts/node/test/fixtures/extHost.api.impl.summarized.ts  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/copilot/src/extension/prompts/node/test/fixtures/map.summarized.ts  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/copilot/src/extension/prompts/node/test/fixtures/pullRequestModel.summarized.ts  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/copilot/src/extension/prompts/node/test/fixtures/simpleClass.summarized.tsx  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/copilot/src/extension/prompts/node/test/fixtures/strings.test-example.3.summarized.ts  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/copilot/src/extension/prompts/node/test/fixtures/strings.test-example.summarized.ts  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/prompts/node/test/fixtures/5710.selection.ts  # bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/prompts/node/test/fixtures/bracketPairsTree.summarized.ts  # bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/prompts/node/test/fixtures/codeEditorWidget.1.summarized.ts  # bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/prompts/node/test/fixtures/codeEditorWidget.2.summarized.ts  # bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/prompts/node/test/fixtures/codeEditorWidget.3.summarized.ts  # bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/prompts/node/test/fixtures/extHost.api.impl.selection.ts  # bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/prompts/node/test/fixtures/extHost.api.impl.summarized.ts  # bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/prompts/node/test/fixtures/map.summarized.ts  # bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/prompts/node/test/fixtures/pullRequestModel.summarized.ts  # bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/prompts/node/test/fixtures/simpleClass.summarized.tsx  # bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/prompts/node/test/fixtures/strings.test-example.3.summarized.ts  # bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/prompts/node/test/fixtures/strings.test-example.summarized.ts  # bun, oxfmt, prettier, prettier+oxc, tidy
 extensions/copilot/src/extension/prompts/node/test/fixtures/tempo-actions.html  # bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/copilot/src/extension/prompts/node/test/fixtures/view.summarized.css  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/copilot/src/extension/prompts/node/test/fixtures/vscode.proposed.chatParticipantAdditions.d.selection.ts  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/copilot/src/extension/prompts/node/test/fixtures/vscode.proposed.chatParticipantAdditions.d.summarized.ts  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/copilot/src/extension/typescriptContext/serverPlugin/fixtures/context/p1/source/f4.ts  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/copilot/src/extension/typescriptContext/serverPlugin/fixtures/context/p14/source/f2.ts  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/prompts/node/test/fixtures/view.summarized.css  # bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/prompts/node/test/fixtures/vscode.proposed.chatParticipantAdditions.d.selection.ts  # bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/prompts/node/test/fixtures/vscode.proposed.chatParticipantAdditions.d.summarized.ts  # bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/typescriptContext/serverPlugin/fixtures/context/p1/source/f4.ts  # bun, oxfmt, prettier, prettier+oxc, tidy
+extensions/copilot/src/extension/typescriptContext/serverPlugin/fixtures/context/p14/source/f2.ts  # bun, oxfmt, prettier, prettier+oxc, tidy
 extensions/copilot/src/platform/parser/test/node/fixtures/chatSetup.ts.getStructure.html  # bun, oxfmt, prettier, prettier+oxc, tidy
 extensions/copilot/src/platform/parser/test/node/fixtures/dllmain.cpp.getStructure.html  # bun, oxfmt, prettier, prettier+oxc, tidy
 extensions/copilot/src/platform/parser/test/node/fixtures/problem1.cpp.getStructure.html  # bun, oxfmt, prettier, prettier+oxc, tidy
@@ -24,24 +23,20 @@ extensions/copilot/src/platform/parser/test/node/fixtures/test.cpp.getStructure.
 extensions/copilot/src/platform/parser/test/node/fixtures/test.java.getStructure.html  # bun, oxfmt, prettier, prettier+oxc, tidy
 extensions/copilot/src/platform/parser/test/node/fixtures/test.rs.getStructure.html  # bun, oxfmt, prettier, prettier+oxc, tidy
 extensions/css-language-features/server/test/linksTestFixtures/node_modules/foo/package.json  # bun, prettier, prettier+oxc
-extensions/vscode-colorize-tests/test/colorize-fixtures/issue-224862.yaml  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/vscode-colorize-tests/test/colorize-fixtures/test-variables.css  # biome
+extensions/vscode-colorize-tests/test/colorize-fixtures/issue-224862.yaml  # bun, oxfmt, prettier, prettier+oxc, tidy
 extensions/vscode-colorize-tests/test/colorize-fixtures/test.less  # oxfmt
-extensions/vscode-colorize-tests/test/colorize-fixtures/test.yaml  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-extensions/vscode-colorize-tests/test/colorize-fixtures/test6916.js  # biome
-resources/linux/snap/snapcraft.yaml  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-scripts/xterm-update.js  # biome
+extensions/vscode-colorize-tests/test/colorize-fixtures/test.yaml  # bun, oxfmt, prettier, prettier+oxc, tidy
+resources/linux/snap/snapcraft.yaml  # bun, oxfmt, prettier, prettier+oxc, tidy
 src/vs/base/test/node/pfs/fixtures/index.html  # bun, prettier, prettier+oxc, tidy
-src/vs/platform/files/test/node/fixtures/resolver/examples/employee.js  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
+src/vs/platform/files/test/node/fixtures/resolver/examples/employee.js  # bun, oxfmt, prettier, prettier+oxc, tidy
 src/vs/platform/files/test/node/fixtures/resolver/index.html  # bun, prettier, prettier+oxc, tidy
-src/vs/platform/files/test/node/fixtures/resolver/other/deep/employee.js  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
-src/vs/platform/files/test/node/fixtures/service/deep/employee.js  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
+src/vs/platform/files/test/node/fixtures/resolver/other/deep/employee.js  # bun, oxfmt, prettier, prettier+oxc, tidy
+src/vs/platform/files/test/node/fixtures/service/deep/employee.js  # bun, oxfmt, prettier, prettier+oxc, tidy
 src/vs/platform/files/test/node/fixtures/service/index.html  # bun, prettier, prettier+oxc, tidy
 src/vs/platform/files/test/node/fixtures/service/some_utf16le.css  # bun, oxfmt, prettier, prettier+oxc, tidy
-src/vs/workbench/services/search/test/node/fixtures/examples/employee.js  # biome, bun, oxfmt, prettier, prettier+oxc, tidy
+src/vs/workbench/services/search/test/node/fixtures/examples/employee.js  # bun, oxfmt, prettier, prettier+oxc, tidy
 src/vs/workbench/services/search/test/node/fixtures/index.html  # bun, prettier, prettier+oxc, tidy
 src/vs/workbench/services/search/test/node/fixtures/some_utf16be.css  # bun, oxfmt, prettier, prettier+oxc, tidy
 src/vs/workbench/services/search/test/node/fixtures/some_utf16le.css  # bun, oxfmt, prettier, prettier+oxc, tidy
 src/vs/workbench/services/textfile/test/node/encoding/fixtures/some_utf16be.css  # bun, oxfmt, prettier, prettier+oxc, tidy
 src/vs/workbench/services/textfile/test/node/encoding/fixtures/some_utf16le.css  # bun, oxfmt, prettier, prettier+oxc, tidy
-test/unit/assert.js  # biome

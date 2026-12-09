@@ -126,9 +126,8 @@ function cloneRepo(s) {
 }
 
 // The repo is only a source of files: formatter configs stay behind, so every tool runs with ours alone
-// (every tool gets ours explicitly, but Biome still applies a nested `biome.json` with `"root": false`)
 const CONFIG_FILE =
-  /^(\.prettierrc.*|prettier\.config\..*|\.oxfmtrc.*|oxfmt\.config\..*|biome\.jsonc?|tidy\.(json|jsonc|toml)|bunfig\.toml|\.editorconfig)$/;
+  /^(\.prettierrc.*|prettier\.config\..*|\.oxfmtrc.*|oxfmt\.config\..*|tidy\.(json|jsonc|toml)|bunfig\.toml|\.editorconfig)$/;
 // oxfmt never formats lock files, so no tool gets them (the ones with an extension we take)
 const LOCK_FILE = /^(package-lock\.json|pnpm-lock\.yaml)$/;
 const excludesFile = (s) => join(ROOT, "excludes", `${s.name}.txt`);

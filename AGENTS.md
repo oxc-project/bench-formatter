@@ -5,7 +5,7 @@ This file provides guidance to AI coding agents when working with code in this r
 ## Project Overview
 
 Benchmarks oxfmt against Prettier (as is, and with `@prettier/plugin-oxc`) on files from real repositories,
-with bun fmt, tidy and Biome for reference.
+with bun fmt and tidy for reference.
 Uses hyperfine 2 for wall/user time, peak RSS and instructions.
 
 ## Commands
@@ -36,23 +36,21 @@ so no tool skips files through an ignore file.
 ### Rules that keep the comparison fair
 
 - Repos are only a source of files: their formatter configs are not copied (see the table below)
-- Every tool gets its config by flag, as `bench.<tool>.<base|scenario>.json`, a name no tool looks for,
-  right under the real path of `$BENCH_WORK_DIR`: Biome applies the parser options of `--config-path` only to files under the config's directory
+- Every tool gets its config by flag, as `bench.<tool>.<base|scenario>.json` in `$BENCH_WORK_DIR`, a name no tool looks for
 - `--refresh-excludes` runs each tool on each file in place, as the benchmark does
-  (except `stdin` scenarios): stdin can behave differently (Biome's config above, `package.json` `type`)
-- Each tool runs as its docs install it first: the npm `bin` of Prettier, oxfmt and Biome, the native binary of bun and tidy
+  (except `stdin` scenarios): stdin can behave differently (e.g. `package.json` `type`)
+- Each tool runs as its docs install it first: the npm `bin` of Prettier and oxfmt, the native binary of bun and tidy
 - A scenario's `config` adds to the base configs of Prettier and oxfmt (`configsOf`); plugin-oxc is prepended for `prettier+oxc`
 - A scenario with a language oxfmt hands to Prettier enables it in both (`DELEGATED`), so both load the same plugins
 
 Nested configs, as tested:
 
-| Tool     | Without the flag                     | With the flag                                                                      |
-| -------- | ------------------------------------ | ---------------------------------------------------------------------------------- |
-| Prettier | nested configs apply                 | ignored, and so is the `prettier` key of `package.json`                            |
-| oxfmt    | nested configs apply                 | ignored                                                                            |
-| bun fmt  | nested configs (`.prettierrc`) apply | ignored, and so is the `prettier` key of `package.json`                            |
-| tidy     | nested configs apply                 | ignored                                                                            |
-| Biome    | nested configs apply                 | nested `"root": false` configs still apply, other nested `biome.json` fail the run |
+| Tool     | Without the flag                     | With the flag                                           |
+| -------- | ------------------------------------ | ------------------------------------------------------- |
+| Prettier | nested configs apply                 | ignored, and so is the `prettier` key of `package.json` |
+| oxfmt    | nested configs apply                 | ignored                                                 |
+| bun fmt  | nested configs (`.prettierrc`) apply | ignored, and so is the `prettier` key of `package.json` |
+| tidy     | nested configs apply                 | ignored                                                 |
 
 ### Adding a scenario
 
