@@ -19,11 +19,29 @@ jobs:
   bench:
     uses: ./.github/workflows/ci.yml
 
+  # The push event's `commits[].modified` did not list it (#246, #247), so from the compare API
+  lock:
+    name: Lock file changed?
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RANGE: ${{ github.event.before }}...${{ github.sha }}
+        run: |
+          changed=$(gh api "repos/$GITHUB_REPOSITORY/compare/$RANGE" --jq 'any(.files[]; .filename == "pnpm-lock.yaml")')
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
   update:
     name: Update README
-    needs: bench
-    # When the dependencies change (from the files of the pushed commits, at most 20 of them)
-    if: ${{ github.event_name == 'workflow_dispatch' || contains(toJSON(github.event.commits.*.modified), '"pnpm-lock.yaml"') }}
+    needs: [bench, lock]
+    # When the dependencies change; `lock` is skipped on workflow_dispatch
+    if: ${{ !cancelled() && needs.bench.result == 'success' && (github.event_name == 'workflow_dispatch' || needs.lock.outputs.changed == 'true') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # Push the auto/update-readme branch.
