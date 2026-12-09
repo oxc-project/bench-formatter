@@ -162,12 +162,6 @@ function cpuModel() {
   return execFileSync("lscpu", { encoding: "utf8" }).match(/^Model name:\s*(.+)$/m)?.[1] ?? model;
 }
 
-function version(cmd) {
-  return execFileSync(cmd[0], cmd.slice(1), { encoding: "utf8" })
-    .trim()
-    .replace(/^Version:\s*/, "");
-}
-
 function main() {
   const only = process.argv.slice(2);
   const selected = SCENARIOS.filter((s) => !only.length || only.includes(s.name));
@@ -230,8 +224,8 @@ function main() {
       const ext = e.name.endsWith(".component.html") ? "component.html" : extname(e.name).slice(1);
       languages[ext] = (languages[ext] ?? 0) + 1;
     }
-    const { name, title, note, repo, sha, reference } = s;
-    scenarios.push({ name, title, note, repo, sha, reference, languages, delegated, results });
+    const { name, repo, sha, reference } = s;
+    scenarios.push({ name, repo, sha, reference, languages, delegated, results });
   }
 
   const results = {
@@ -245,9 +239,8 @@ function main() {
         prettier: pkgVersion("prettier"),
         "@prettier/plugin-oxc": pkgVersion("@prettier/plugin-oxc"),
         oxfmt: oxfmtVersions.at(-1),
-        bun: version([BIN.bun(), "--version"]),
+        bun: execFileSync(BIN.bun(), ["--version"], { encoding: "utf8" }).trim(),
         tidy: TIDY.version,
-        biome: version([BIN.biome, "--version"]),
       },
       oxfmtVersions,
     },

@@ -1,14 +1,12 @@
-import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ROOT = dirname(fileURLToPath(import.meta.url));
 // Outside of any git repo, so no tool skips the corpus through an ignore file
-const work = process.env.BENCH_WORK_DIR ?? join(tmpdir(), "bench-formatter");
-// A real path (macOS's temp dir is under a symlink), for Biome: see `cfg`
-export const WORK = join(realpathSync(dirname(work)), basename(work));
+export const WORK = process.env.BENCH_WORK_DIR ?? join(tmpdir(), "bench-formatter");
 
 // Languages every compared tool formats natively, Prettier included
 const NATIVE_EXTS = [
@@ -45,18 +43,18 @@ const DELEGATED = {
 const TAILWIND_CONFIG = "gui/tailwind.config.cjs";
 const tailwindConfig = join(WORK, "corpus", "sorting", "run", TAILWIND_CONFIG);
 
-// - `title`: the situation, then (the repo); `note`: what to look at
+// - `name`: in every results table; `title`: the situation, and `note`: what to look at, in the scenarios table
 // - `files`: explicit paths, or every tracked file with one of `exts`, minus the paths `ignore` matches
 // - `stdin`: format the one file in `files` from stdin to stdout
 // - `config`: added to the base configs of Prettier and oxfmt (see `configsOf`)
 // - `patch(dir)`: edits the snapshot so it formats outside of its repo
-// - `reference`: also run bun fmt, tidy and Biome (only where they format every language, frameworks' included)
+// - `reference`: also run bun fmt and tidy (only where they format every language, frameworks' included)
 //
 // In use cases, then frameworks, then size and features
 export const SCENARIOS = [
   {
     name: "pre-commit",
-    title: "Pre-commit hook: 5 staged files (Outline)",
+    title: "Pre-commit hook: 5 staged files",
     note: "Startup dominates",
     repo: "outline/outline",
     sha: "307b385a98d56e95657797227660cf2ec080a664",
@@ -82,17 +80,17 @@ export const SCENARIOS = [
   },
   {
     name: "react",
-    title: "React app (Outline)",
+    title: "React app",
     note: "TS/TSX with CSS-in-JS",
     repo: "outline/outline",
     sha: "307b385a98d56e95657797227660cf2ec080a664",
     exts: NATIVE_EXTS,
     reference: true,
   },
-  // Not `reference`: Biome skips .vue files, and tidy formats Angular templates as plain HTML
+  // Not `reference`: tidy formats Angular templates as plain HTML
   {
     name: "vue",
-    title: "Vue app (Hoppscotch)",
+    title: "Vue app",
     note: "`.vue` with TS and GraphQL",
     repo: "hoppscotch/hoppscotch",
     sha: "f690151d3f262c97305f87ddf141c6c39699b21e",
@@ -100,7 +98,7 @@ export const SCENARIOS = [
   },
   {
     name: "angular",
-    title: "Angular app (Bitwarden)",
+    title: "Angular app",
     note: "`.component.html` templates with TS, without the locale JSON (`messages.json`, half of the bytes)",
     repo: "bitwarden/clients",
     sha: "995f53e463da361b1921b653352b8912d295919c",
@@ -109,7 +107,7 @@ export const SCENARIOS = [
   },
   {
     name: "svelte",
-    title: "Svelte site (svelte.dev)",
+    title: "Svelte site",
     note: "Svelte, which Oxfmt hands to Prettier for now",
     repo: "sveltejs/svelte.dev",
     sha: "7fb7bc77f670eab419ca992eccc2b8d7b01138f6",
@@ -118,7 +116,7 @@ export const SCENARIOS = [
   },
   {
     name: "astro",
-    title: "Astro docs with MDX (Starlight)",
+    title: "Astro docs with MDX",
     note: "MDX and Astro, which Oxfmt hands to Prettier for now",
     repo: "withastro/starlight",
     sha: "088a13df05e6e34b893c1dc32edc7bf3ac18d397",
@@ -127,7 +125,7 @@ export const SCENARIOS = [
   },
   {
     name: "monorepo",
-    title: "Large TypeScript monorepo (VS Code)",
+    title: "Large TypeScript monorepo",
     note: "A big codebase",
     repo: "microsoft/vscode",
     sha: "1e465fd73617fe811d4f3e710107d4c77acd6404",
@@ -136,7 +134,7 @@ export const SCENARIOS = [
   },
   {
     name: "sorting",
-    title: "Sorting imports, package.json and Tailwind classes (Continue)",
+    title: "Sorting imports, package.json and Tailwind classes",
     note: "Oxfmt's built-in sorting vs Prettier with its plugins",
     repo: "continuedev/continue",
     sha: "5522c6f44ca0ac3528b37244818fbfa39b5af470",
@@ -231,8 +229,6 @@ export const BIN = {
   prettier: resolveBin("prettier", "bin/prettier.cjs"),
   oxfmt: resolveBin("oxfmt", "bin/oxfmt"),
   bun: () => resolveIn("bun", `@oven/bun-${BUN_PKG}/bin/bun`),
-  // A Node.js launcher of the native binary
-  biome: resolveBin("@biomejs/biome", "bin/biome"),
   tidy: join(WORK, "tools", `tidy-${TIDY.version}`, "tidy"),
   oxfmtAt: (version) => join(WORK, "tools", `oxfmt-${version}`, "node_modules/oxfmt/bin/oxfmt"),
 };
@@ -245,15 +241,6 @@ const BASE = {
   oxfmt: { printWidth: 80, sortPackageJson: false },
   // tidy formats JSDoc comments by default, which Prettier and oxfmt do not
   tidy: { js: { jsdoc: false } },
-  biome: {
-    vcs: { enabled: false },
-    linter: { enabled: false },
-    assist: { enabled: false },
-    formatter: { indentStyle: "space" },
-    // Syntax Prettier accepts by default: parameter decorators (VS Code's DI), comments in .json
-    javascript: { parser: { unsafeParameterDecoratorsEnabled: true } },
-    json: { parser: { allowComments: true, allowTrailingCommas: true } },
-  },
 };
 export function configsOf(s) {
   const prettier = { ...BASE.prettier, ...s.config?.prettier };
@@ -265,8 +252,7 @@ export function configsOf(s) {
     oxfmt: { ...BASE.oxfmt, ...s.config?.oxfmt },
   };
 }
-// Names no tool looks for on its own: each one gets its config only through its flag.
-// Right under `WORK`: Biome applies the parser options of `--config-path` only to the files under the config's directory
+// Names no tool looks for on its own: each one gets its config only through its flag
 export const cfg = (s, tool) => join(WORK, `bench.${tool}.${s.config ? s.name : "base"}.json`);
 
 // - `run(s, bin?, target = ".")`: argv that formats `target` in place:
@@ -300,14 +286,7 @@ export const TOOLS = {
     cli: (s) => [BIN.tidy, "up", "--config", cfg(s, "tidy")],
     stdin: (p) => [`--stdin=${p}`],
   }),
-  biome: tool({
-    name: "Biome",
-    cli: (s) => [BIN.biome, "format", "--config-path", cfg(s, "biome")],
-    // Skips the languages it does not format, also when given one such file (`--refresh-excludes`)
-    write: ["--write", "--files-ignore-unknown=true", "--no-errors-on-unmatched"],
-    stdin: (p) => [`--stdin-file-path=${p}`],
-  }),
 };
 export const MAIN_TOOLS = ["prettier", "prettier+oxc", "oxfmt"];
-export const REFERENCE_TOOLS = ["bun", "tidy", "biome"];
+export const REFERENCE_TOOLS = ["bun", "tidy"];
 export const toolsOf = (s) => [...MAIN_TOOLS, ...(s.reference ? REFERENCE_TOOLS : [])];

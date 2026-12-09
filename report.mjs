@@ -24,12 +24,7 @@ const table = (head, rows, align = "l") => {
   const sep = head.map((_, i) => (align[i] === "l" ? "---" : "---:"));
   return [row(head), row(sep), ...rows.map(row)].join("\n");
 };
-// One row per scenario, one column per tool
-const byTool = (scenarios, tools, f) =>
-  table(
-    ["Scenario", ...tools.map(name)],
-    scenarios.map((s) => [s.title, ...tools.map((t) => cell(s.results[t], f))]),
-  );
+const filesOf = (s) => Object.values(s.languages).reduce((a, b) => a + b, 0);
 // What each tool starts, which its startup mostly comes down to
 const RUNS_AS = {
   prettier: "Node.js",
@@ -37,7 +32,6 @@ const RUNS_AS = {
   oxfmt: "Node.js, with a native addon",
   bun: "Native binary",
   tidy: "Native binary",
-  biome: "Node.js launcher, then the native binary",
 };
 // σ relative to the median, where there are 2 runs or more
 const pm = ({ median, stddev }) => {
@@ -47,11 +41,17 @@ const pm = ({ median, stddev }) => {
 };
 const wall = (x) => `${time(x.wall.median)}${pm(x.wall)}`;
 
-// In `SCENARIOS` order; each scenario keeps the startup of its own run (runner)
+// In `SCENARIOS` order, with their title and note from there (so a wording fix needs no new run);
+// each scenario keeps the startup of its own run (runner)
 export function merge(runs) {
   const order = (s) => SCENARIOS.findIndex((x) => x.name === s.name);
   const scenarios = runs
-    .flatMap((r) => r.scenarios.map((s) => ({ ...s, startup: r.startup, cpu: r.meta.cpu })))
+    .flatMap((r) =>
+      r.scenarios.map((s) => {
+        const { title, note } = SCENARIOS[order(s)];
+        return { ...s, title, note, startup: r.startup, cpu: r.meta.cpu };
+      }),
+    )
     .sort((a, b) => order(a) - order(b));
   // Runners of separate jobs may have different CPUs: then, which ran where
   const byCpu = Map.groupBy(scenarios, (s) => s.cpu);
@@ -70,53 +70,51 @@ export function render({ meta, scenarios }) {
   const out = [];
   const v = meta.versions;
   out.push(
-    `${meta.date} · ${meta.cpu} · ${meta.os} · Node.js ${meta.node}`,
-    "",
-    `Prettier ${v.prettier} (plugin-oxc ${v["@prettier/plugin-oxc"]}) · Oxfmt ${v.oxfmt} · bun ${v.bun} · tidy ${v.tidy} · Biome ${v.biome}`,
-    "",
-    "Times are medians of every run (each tool formats a fresh copy in place), ± their standard deviation. ⚠️: some runs exited with an error.",
+    `- **Run**: ${meta.date}, ${meta.rounds} round${meta.rounds === 1 ? "" : "s"}`,
+    `- **Machine**: ${meta.cpu} · ${meta.os} · Node.js ${meta.node}`,
+    `- **Versions**: ${["oxfmt", "prettier", "@prettier/plugin-oxc", ...REFERENCE_TOOLS].map((t) => `${name(t)} ${v[t]}`).join(" · ")}`,
+    "- **Times**: medians of every run, ± their standard deviation. ⚠️: some runs exited with an error",
   );
 
   out.push("", "### Scenarios", "");
   out.push(
     table(
-      ["Scenario", "Files from", "Files", "Sent to Prettier", "Notes"],
+      ["Scenario", "What", "Files"],
       scenarios.map((s) => {
         // The total, then by language, most common first
         const langs = Object.entries(s.languages).sort((a, b) => b[1] - a[1]);
-        const total = n(langs.reduce((a, [, c]) => a + c, 0));
-        const files = `${total}: ${langs.map(([ext, c]) => `${ext} ${n(c)}`).join(" · ")}`;
+        const files = `${n(filesOf(s))}: ${langs.map(([ext, c]) => `${ext} ${n(c)}`).join(" · ")}`;
         const at = `[${s.repo}@${s.sha.slice(0, 7)}](https://github.com/${s.repo}/tree/${s.sha})`;
-        return [s.title, at, files, n(s.delegated), s.note ?? ""];
+        const what = [s.title, s.note].filter(Boolean).join(". ");
+        return [s.name, `${what}<br>${at}`, files];
       }),
-      "lllrl",
+      "lll",
     ),
   );
 
-  out.push("", "### Oxfmt and Prettier", "", "Time:", "");
+  out.push("", "### Oxfmt and Prettier", "", "Time, then peak memory (RSS):", "");
   out.push(
     table(
-      ["Scenario", ...MAIN_TOOLS.map(name), "Oxfmt speedup"],
+      ["Scenario", ...MAIN_TOOLS.map(name), "Oxfmt speedup", "Oxfmt sent to Prettier"],
       scenarios.map((s) => {
         const r = s.results;
         return [
-          s.title,
-          ...MAIN_TOOLS.map((t) => cell(r[t], wall)),
+          s.name,
+          ...MAIN_TOOLS.map((t) => (r[t] ? `${wall(r[t])}${warn(r[t])}<br>${mb(r[t].rss)}` : "-")),
           r.prettier && r.oxfmt
             ? `${(r.prettier.wall.median / r.oxfmt.wall.median).toFixed(1)}x`
             : "-",
+          s.delegated ? `${n(s.delegated)} of ${n(filesOf(s))} files` : "0",
         ];
       }),
     ),
   );
-  out.push("", "Peak memory (RSS):", "");
-  out.push(byTool(scenarios, MAIN_TOOLS, (x) => mb(x.rss)));
 
   // Where every tool formats every file natively, the gap splits into startup and work.
   // Only Oxfmt's startup (Node.js) is large enough to matter
   const ref = scenarios.filter((s) => s.reference);
   if (ref.length) {
-    out.push("", "### For reference: bun fmt, tidy and Biome", "");
+    out.push("", `### For reference: ${REFERENCE_TOOLS.map(name).join(" and ")}`, "");
     out.push(
       "Time (Oxfmt − startup: minus its time on a single, already formatted file, on the same runner; ≈ 0: within ±):",
       "",
@@ -131,7 +129,7 @@ export function render({ meta, scenarios }) {
             return d <= (x.wall.stddev ?? 0) ? "≈ 0" : time(d);
           };
           return [
-            s.title,
+            s.name,
             cell(r.oxfmt, wall),
             cell(r.oxfmt, work),
             ...REFERENCE_TOOLS.map((t) => cell(r[t], wall)),
@@ -175,7 +173,7 @@ export function render({ meta, scenarios }) {
           .map((ver) => s.results[label(ver)])
           .map((r) => r && (instr ? r.instructions : r.user));
         return [
-          s.title,
+          s.name,
           ...vals.map((x, i) => {
             if (!x) return "-";
             const shown = `${instr ? `${(x.median / 1e9).toFixed(2)} G` : time(x.median)}${pm(x)}`;
@@ -190,7 +188,7 @@ export function render({ meta, scenarios }) {
   );
   out.push(
     "",
-    "± is the standard deviation between runs. Changes smaller than a few ± are noise: about 0% on large corpora Oxfmt formats in Rust, " +
+    "Changes smaller than a few ± are noise: about 0% on large corpora Oxfmt formats in Rust, " +
       "1 to 2% on small ones (Node.js's startup), and up to 5% where Oxfmt hands files to Prettier.",
   );
   return out.join("\n");
