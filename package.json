@@ -10,7 +10,7 @@
     "prepare": "vp config"
   },
   "devDependencies": {
-    "@astrojs/compiler-rs": "^0.5.3",
+    "@astrojs/compiler-rs": "^0.6.0",
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
     "@prettier/plugin-oxc": "^0.2.3",
     "bun": "^1.4.5",
