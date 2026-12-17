@@ -35,7 +35,10 @@ const NATIVE_EXTS = [
 const plugin = (name) => fileURLToPath(import.meta.resolve(name));
 export const corpusDir = (s) => join(WORK, "corpus", s.name);
 
-// oxfmt hands these languages to Prettier (for now), so both load the same plugins
+// oxfmt hands Svelte and MDX to Prettier (for now), so both load the same plugins:
+// `astro` formats Astro code blocks in MDX (oxfmt formats `.astro` files itself since 0.83,
+// and through the plugin before it).
+// Either way it needs `@astrojs/compiler-rs`, which can go to ^0.6 (#251) once 0.83 is the oldest release compared
 const DELEGATED = {
   prettier: { plugins: ["prettier-plugin-svelte", "prettier-plugin-astro"].map(plugin) },
   oxfmt: { svelte: true, astro: true },
@@ -117,7 +120,7 @@ export const SCENARIOS = [
   {
     name: "astro",
     title: "Astro docs with MDX",
-    note: "MDX and Astro, which Oxfmt hands to Prettier for now",
+    note: "MDX (and Astro in it), which Oxfmt hands to Prettier for now",
     repo: "withastro/starlight",
     sha: "088a13df05e6e34b893c1dc32edc7bf3ac18d397",
     exts: [...NATIVE_EXTS, "mdx", "astro"],
