@@ -22,6 +22,9 @@ node setup.mjs --refresh-excludes   # after bumping a scenario's sha
 
 All source files are ESM (`.mjs`). No test framework is configured; `vp check` lints and formats.
 
+`vp check` uses the oxfmt bundled with vite-plus, and the benchmark the one in `devDependencies`:
+keep it there, even though `vp migrate` removes it.
+
 - `config.mjs`: scenarios (repo, pinned sha, extensions), tools (argv per tool), generated configs, paths
 - `setup.mjs`: writes configs, downloads tidy (sha256-pinned), installs older oxfmt releases,
   fetches each repo at its sha, and builds `corpus/<scenario>/pristine`
