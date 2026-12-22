@@ -16,7 +16,8 @@ What sets their numbers apart:
 
 - The repositories are only a source of files, pinned to a commit ([`config.mjs`](./config.mjs))
 - Each corpus has the listed files, or the tracked files with a matching extension, up to 512 KiB,
-  minus the ones any compared tool fails to format ([`excludes/`](./excludes))
+  minus the ones any compared tool fails to format ([`excludes/`](./excludes)),
+  and minus dot files and directories (e.g. `.github/`), which tidy skips
 
 **Runs**
 

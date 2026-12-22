@@ -35,9 +35,10 @@ const NATIVE_EXTS = [
 const plugin = (name) => fileURLToPath(import.meta.resolve(name));
 export const corpusDir = (s) => join(WORK, "corpus", s.name);
 
-// oxfmt hands Svelte and MDX to Prettier (for now), so both load the same plugins:
-// `astro` formats Astro code blocks in MDX (oxfmt formats `.astro` files itself since 0.83,
-// and through the plugin before it).
+// oxfmt hands MDX to Prettier (for now), so both load the same plugins:
+// `astro` formats Astro code blocks in MDX.
+// oxfmt formats `.astro` files itself since 0.83 and `.svelte` files since 0.84,
+// and through the plugins before (the older releases compared).
 // Either way it needs `@astrojs/compiler-rs`, which can go to ^0.6 (#251) once 0.83 is the oldest release compared
 const DELEGATED = {
   prettier: { plugins: ["prettier-plugin-svelte", "prettier-plugin-astro"].map(plugin) },
@@ -47,7 +48,8 @@ const TAILWIND_CONFIG = "gui/tailwind.config.cjs";
 const tailwindConfig = join(WORK, "corpus", "sorting", "run", TAILWIND_CONFIG);
 
 // - `name`: in every results table; `title`: the situation, and `note`: what to look at, in the scenarios table
-// - `files`: explicit paths, or every tracked file with one of `exts`, minus the paths `ignore` matches
+// - `files`: explicit paths (none under a dot path, see `DOT_PATH` in `setup.mjs`), or every tracked file with one of `exts`,
+//   minus dot paths and the paths `ignore` matches
 // - `stdin`: format the one file in `files` from stdin to stdout
 // - `config`: added to the base configs of Prettier and oxfmt (see `configsOf`)
 // - `patch(dir)`: edits the snapshot so it formats outside of its repo
@@ -66,7 +68,7 @@ export const SCENARIOS = [
       "server/models/User.ts",
       "shared/i18n/locales/en_US/translation.json",
       "README.md",
-      ".github/workflows/ci.yml",
+      "docker-compose.yml",
     ],
     reference: true,
   },
@@ -90,7 +92,6 @@ export const SCENARIOS = [
     exts: NATIVE_EXTS,
     reference: true,
   },
-  // Not `reference`: tidy formats Angular templates as plain HTML
   {
     name: "vue",
     title: "Vue app",
@@ -98,7 +99,9 @@ export const SCENARIOS = [
     repo: "hoppscotch/hoppscotch",
     sha: "f690151d3f262c97305f87ddf141c6c39699b21e",
     exts: NATIVE_EXTS,
+    reference: true,
   },
+  // Not `reference`: tidy formats Angular templates as plain HTML
   {
     name: "angular",
     title: "Angular app",
@@ -111,12 +114,14 @@ export const SCENARIOS = [
   {
     name: "svelte",
     title: "Svelte site",
-    note: "Svelte, which Oxfmt hands to Prettier for now",
+    note: "`.svelte` with TS, and Markdown",
     repo: "sveltejs/svelte.dev",
     sha: "7fb7bc77f670eab419ca992eccc2b8d7b01138f6",
     exts: [...NATIVE_EXTS, "svelte"],
     config: DELEGATED,
+    reference: true,
   },
+  // Not `reference`: bun fmt does not format `.astro`, nor tidy `.mdx`
   {
     name: "astro",
     title: "Astro docs with MDX",
@@ -195,23 +200,23 @@ export const COOLDOWN_CAP_SEC = 20;
 
 // Per platform: [target, sha256 of the archive]
 export const TIDY = {
-  version: "2.1.2",
+  version: "2.2.3",
   release: {
     "linux-x64": [
       "x86_64-unknown-linux-musl",
-      "22b5614076125a145b8a1ed462c9f57e1569294c386b8983d8487c187a619c81",
+      "66496ec3eb5eb2c7854e21d00492f3f12459880f0e2d2be789aaa6eaecc66466",
     ],
     "linux-arm64": [
       "aarch64-unknown-linux-musl",
-      "5ac77494266756ce5f7951843d6233d8ff3903ef83ec0ed523907644ee4c3726",
+      "42068e165293012a294907024f221f14a88318e4c32def0e8fa8e2c422db850d",
     ],
     "darwin-arm64": [
       "aarch64-apple-darwin",
-      "11a794cb4acf318588c2f121fc579fd5efdb576420a220856fdde326c2a6df5c",
+      "7a9f96cca66dd1add2cab46b378cf602b44634e509dc79e641343dd973ad2afb",
     ],
     "darwin-x64": [
       "x86_64-apple-darwin",
-      "f0ee7a897704ee99b5e374e7509f078c2b5034aa95bac151c8343b98384d5b81",
+      "6a707a035fd2f5cbe6fcbb168b09f9dcd763d203a8680d09ebc2c79a029c869b",
     ],
   },
 };

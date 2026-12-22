@@ -39,6 +39,7 @@ so no tool skips files through an ignore file.
 ### Rules that keep the comparison fair
 
 - Repos are only a source of files: their formatter configs are not copied (see the table below)
+- No dot files or directories (e.g. `.github/`) in a corpus: tidy skips them when it walks a directory
 - Every tool gets its config by flag, as `bench.<tool>.<base|scenario>.json` in `$BENCH_WORK_DIR`, a name no tool looks for
 - `--refresh-excludes` runs each tool on each file in place, as the benchmark does
   (except `stdin` scenarios): stdin can behave differently (e.g. `package.json` `type`)
