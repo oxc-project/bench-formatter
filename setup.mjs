@@ -130,6 +130,8 @@ const CONFIG_FILE =
   /^(\.prettierrc.*|prettier\.config\..*|\.oxfmtrc.*|oxfmt\.config\..*|tidy\.(json|jsonc|toml)|bunfig\.toml|\.editorconfig)$/;
 // oxfmt never formats lock files, so no tool gets them (the ones with an extension we take)
 const LOCK_FILE = /^(package-lock\.json|pnpm-lock\.yaml)$/;
+// Dot files and directories (`.github/`): tidy skips them when it walks a directory, so no tool gets them
+const DOT_PATH = /(^|\/)\./;
 const excludesFile = (s) => join(ROOT, "excludes", `${s.name}.txt`);
 const readExcludes = (s) => {
   const file = excludesFile(s);
@@ -146,6 +148,7 @@ function selectFiles(s, repoDir, excludes) {
       (f) =>
         f &&
         exts.has(extname(f).slice(1)) &&
+        !DOT_PATH.test(f) &&
         !CONFIG_FILE.test(basename(f)) &&
         !LOCK_FILE.test(basename(f)) &&
         !excludes.has(f) &&
