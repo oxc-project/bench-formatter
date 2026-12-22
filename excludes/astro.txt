@@ -1,1 +1,0 @@
-packages/starlight/__tests__/i18n/malformed-yaml-src/content/i18n/en.yml  # oxfmt, prettier, prettier+oxc

@@ -10,7 +10,7 @@
 // - Each command gets its own hyperfine per round, and the order rotates between rounds
 // - hyperfine 2 records wall/user time, peak RSS and (where the OS exposes them) instructions
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { availableParallelism, cpus, release, type } from "node:os";
 import { extname, join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
@@ -214,8 +214,9 @@ function main() {
       })),
     ];
     const results = measure(s.name, commands, options);
-    // Files by language, with Angular's templates apart from the other HTML
+    // Files by language, with Angular's templates apart from the other HTML, and their total size
     const languages = {};
+    let bytes = 0;
     for (const e of readdirSync(join(corpusDir(s), "pristine"), {
       recursive: true,
       withFileTypes: true,
@@ -223,9 +224,10 @@ function main() {
       if (!e.isFile()) continue;
       const ext = e.name.endsWith(".component.html") ? "component.html" : extname(e.name).slice(1);
       languages[ext] = (languages[ext] ?? 0) + 1;
+      bytes += statSync(join(e.parentPath, e.name)).size;
     }
     const { name, repo, sha, reference } = s;
-    scenarios.push({ name, repo, sha, reference, languages, delegated, results });
+    scenarios.push({ name, repo, sha, reference, languages, bytes, delegated, results });
   }
 
   const results = {

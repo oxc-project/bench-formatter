@@ -16,6 +16,8 @@ const time = (s) =>
       : `${s.toFixed(2)} s`;
 const n = (x) => x.toLocaleString("en-US");
 const mb = (b) => `${(b / 2 ** 20).toFixed(0)} MB`;
+const size = (b) =>
+  b < 2 ** 20 ? `${(b / 2 ** 10).toFixed(0)} KB` : `${(b / 2 ** 20).toFixed(1)} MB`;
 const warn = (r) => (r.failures ? " ⚠️" : "");
 const cell = (r, f) => (r ? `${f(r)}${warn(r)}` : "-");
 const row = (cells) => `| ${cells.join(" | ")} |`;
@@ -81,9 +83,9 @@ export function render({ meta, scenarios }) {
     table(
       ["Scenario", "What", "Files"],
       scenarios.map((s) => {
-        // The total, then by language, most common first
+        // The total and its size, then by language, most common first
         const langs = Object.entries(s.languages).sort((a, b) => b[1] - a[1]);
-        const files = `${n(filesOf(s))}: ${langs.map(([ext, c]) => `${ext} ${n(c)}`).join(" · ")}`;
+        const files = `${n(filesOf(s))} (${size(s.bytes)}): ${langs.map(([ext, c]) => `${ext} ${n(c)}`).join(" · ")}`;
         const at = `[${s.repo}@${s.sha.slice(0, 7)}](https://github.com/${s.repo}/tree/${s.sha})`;
         const what = [s.title, s.note].filter(Boolean).join(". ");
         return [s.name, `${what}<br>${at}`, files];
