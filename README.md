@@ -50,9 +50,9 @@ What sets their numbers apart:
 
 <!-- BENCHMARK_RESULTS_START -->
 
-- **Run**: 2026-12-22 06:04 UTC, 2 rounds
-- **Machine**: Neoverse-N2, 4 threads (pre-commit, large-file, react, vue, svelte, astro, markdown, monorepo) / Neoverse-V3, 4 threads (angular, sorting) · Linux 7.0.0-1020-azure · Node.js v26.15.1
-- **Versions**: Oxfmt 0.84.0 · Prettier 3.10.2 · @prettier/plugin-oxc 0.2.4 · bun fmt 1.5.0 · tidy 2.2.3
+- **Run**: 2026-12-28 13:45 UTC, 2 rounds
+- **Machine**: Neoverse-N2, 4 threads · Linux 7.0.0-1020-azure · Node.js v26.15.1
+- **Versions**: Oxfmt 0.85.0 · Prettier 3.10.2 · @prettier/plugin-oxc 0.2.4 · bun fmt 1.5.0 · tidy 2.2.3
 - **Times**: medians of every run, ± their standard deviation. ⚠️: some runs exited with an error
 
 ### Scenarios
@@ -74,59 +74,59 @@ What sets their numbers apart:
 
 Time, then peak memory (RSS):
 
-| Scenario   |                 Prettier |   Prettier + plugin-oxc |                    Oxfmt | Oxfmt speedup | Oxfmt sent to Prettier |
-| ---------- | -----------------------: | ----------------------: | -----------------------: | ------------: | ---------------------: |
-| pre-commit |   426 ms ±0.8%<br>128 MB |  363 ms ±0.8%<br>129 MB |       46 ms ±2%<br>96 MB |          9.4x |                      0 |
-| large-file |     862 ms ±3%<br>236 MB |    615 ms ±3%<br>182 MB |       50 ms ±2%<br>84 MB |         17.2x |                      0 |
-| react      |    23.53 s ±5%<br>515 MB |   19.41 s ±4%<br>326 MB |     286 ms ±4%<br>135 MB |         82.4x |                      0 |
-| vue        |   24.30 s ±10%<br>485 MB |   20.41 s ±2%<br>317 MB |     260 ms ±4%<br>130 MB |         93.5x |                      0 |
-| angular    |    47.92 s ±4%<br>635 MB |   39.77 s ±4%<br>366 MB |    490 ms ±48%<br>144 MB |         97.8x |                      0 |
-| svelte     |    18.19 s ±1%<br>436 MB | 18.36 s ±0.1%<br>430 MB |     204 ms ±3%<br>117 MB |         89.0x |                      0 |
-| astro      |  46.00 s ±0.8%<br>461 MB |   43.31 s ±2%<br>408 MB | 13.28 s ±0.8%<br>1116 MB |          3.5x |   1,348 of 2,045 files |
-| markdown   | 155.38 s ±0.8%<br>455 MB |  161.46 s ±1%<br>444 MB |     657 ms ±2%<br>135 MB |        236.3x |                      0 |
-| monorepo   |   320.30 s ±3%<br>685 MB |  261.53 s ±1%<br>452 MB |     3.28 s ±3%<br>183 MB |         97.5x |                      0 |
-| sorting    |    16.12 s ±1%<br>589 MB |   13.28 s ±2%<br>521 MB |     593 ms ±8%<br>419 MB |         27.2x |     179 of 2,056 files |
+| Scenario   |                Prettier |    Prettier + plugin-oxc |                    Oxfmt | Oxfmt speedup | Oxfmt sent to Prettier |
+| ---------- | ----------------------: | -----------------------: | -----------------------: | ------------: | ---------------------: |
+| pre-commit |    416 ms ±1%<br>127 MB |   357 ms ±0.9%<br>129 MB |       44 ms ±2%<br>96 MB |          9.5x |                      0 |
+| large-file |    863 ms ±1%<br>237 MB |     616 ms ±2%<br>182 MB |       50 ms ±2%<br>84 MB |         17.4x |                      0 |
+| react      |  24.02 s ±11%<br>473 MB |  18.99 s ±0.8%<br>328 MB |     281 ms ±8%<br>136 MB |         85.6x |                      0 |
+| vue        |   23.45 s ±9%<br>452 MB |  19.52 s ±0.1%<br>353 MB |     244 ms ±3%<br>130 MB |         96.0x |                      0 |
+| angular    |   72.94 s ±2%<br>687 MB |  63.07 s ±0.4%<br>362 MB |     862 ms ±6%<br>144 MB |         84.6x |                      0 |
+| svelte     |   19.71 s ±6%<br>438 MB |    18.32 s ±4%<br>445 MB |     193 ms ±5%<br>118 MB |        102.3x |                      0 |
+| astro      |   45.61 s ±4%<br>474 MB |    43.00 s ±3%<br>409 MB | 13.48 s ±1.0%<br>1108 MB |          3.4x |   1,348 of 2,045 files |
+| markdown   |  165.42 s ±2%<br>463 MB |   167.85 s ±3%<br>447 MB |     647 ms ±3%<br>132 MB |        255.7x |                      0 |
+| monorepo   |  309.86 s ±2%<br>695 MB | 261.46 s ±0.2%<br>446 MB |     3.11 s ±3%<br>180 MB |         99.6x |                      0 |
+| sorting    | 24.00 s ±0.6%<br>627 MB |  20.50 s ±0.8%<br>546 MB |     912 ms ±2%<br>411 MB |         26.3x |     179 of 2,056 files |
 
 ### For reference: bun fmt and tidy
 
 Time (Oxfmt − startup: minus its time on a single, already formatted file, on the same runner; ≈ 0: within ±):
 
-| Scenario   |      Oxfmt | Oxfmt − startup |     bun fmt |       tidy |
-| ---------- | ---------: | --------------: | ----------: | ---------: |
-| pre-commit |  46 ms ±2% |          1.0 ms | 5.9 ms ±12% | 4.4 ms ±5% |
-| large-file |  50 ms ±2% |          8.9 ms |   13 ms ±2% |  29 ms ±1% |
-| react      | 286 ms ±4% |          242 ms | 264 ms ±12% | 254 ms ±2% |
-| vue        | 260 ms ±4% |          217 ms |  259 ms ±2% | 236 ms ±3% |
-| svelte     | 204 ms ±3% |          164 ms | 244 ms ±12% | 195 ms ±5% |
-| markdown   | 657 ms ±2% |          616 ms | 755 ms ±10% | 734 ms ±2% |
-| monorepo   | 3.28 s ±3% |          3.24 s |  3.48 s ±3% | 3.79 s ±2% |
+| Scenario   |      Oxfmt | Oxfmt − startup |    bun fmt |        tidy |
+| ---------- | ---------: | --------------: | ---------: | ----------: |
+| pre-commit |  44 ms ±2% |             ≈ 0 | 5.4 ms ±2% |  4.0 ms ±3% |
+| large-file |  50 ms ±2% |          5.6 ms |  13 ms ±6% |   28 ms ±2% |
+| react      | 281 ms ±8% |          238 ms | 260 ms ±2% | 251 ms ±11% |
+| vue        | 244 ms ±3% |          202 ms | 242 ms ±3% |  221 ms ±2% |
+| svelte     | 193 ms ±5% |          152 ms | 204 ms ±3% |  169 ms ±2% |
+| markdown   | 647 ms ±3% |          603 ms | 789 ms ±2% |  757 ms ±2% |
+| monorepo   | 3.11 s ±3% |          3.07 s | 3.26 s ±4% |  3.60 s ±2% |
 
 Startup:
 
-| Tool                  | Runs as                                   |        Time | Peak memory (RSS) |
-| --------------------- | ----------------------------------------- | ----------: | ----------------: |
-| Prettier              | Node.js                                   | 106 ms ±13% |             69 MB |
-| Prettier + plugin-oxc | Node.js, with a native addon (the parser) | 96 ms ±0.9% |             70 MB |
-| Oxfmt                 | Node.js, with a native addon              |   45 ms ±2% |             85 MB |
-| bun fmt               | Native binary                             |  2.6 ms ±3% |              8 MB |
-| tidy                  | Native binary                             |  2.1 ms ±3% |              5 MB |
+| Tool                  | Runs as                                   |       Time | Peak memory (RSS) |
+| --------------------- | ----------------------------------------- | ---------: | ----------------: |
+| Prettier              | Node.js                                   | 104 ms ±2% |             69 MB |
+| Prettier + plugin-oxc | Node.js, with a native addon (the parser) |  94 ms ±5% |             70 MB |
+| Oxfmt                 | Node.js, with a native addon              |  44 ms ±2% |             85 MB |
+| bun fmt               | Native binary                             | 2.5 ms ±3% |              8 MB |
+| tidy                  | Native binary                             | 2.0 ms ±3% |              5 MB |
 
 ### Oxfmt releases
 
 Instructions executed (median ± σ, then the change from the release before):
 
-| Scenario   |         0.82.0 |                  0.83.0 |                 0.84.0 |
-| ---------- | -------------: | ----------------------: | ---------------------: |
-| pre-commit |   0.16 G ±0.9% |      0.16 G ±2% (-0.7%) |     0.16 G ±2% (+1.1%) |
-| large-file |   0.23 G ±0.6% |      0.23 G ±1% (+1.1%) |     0.22 G ±1% (-3.8%) |
-| react      |   3.03 G ±0.2% |    3.02 G ±0.1% (-0.4%) |   2.77 G ±0.1% (-8.3%) |
-| vue        |   2.51 G ±0.2% |    2.51 G ±0.1% (-0.1%) |   2.32 G ±0.1% (-7.7%) |
-| angular    |   8.55 G ±0.0% |    8.55 G ±0.0% (-0.1%) |   7.78 G ±0.0% (-9.0%) |
-| svelte     | 102.10 G ±0.8% |  101.86 G ±1.0% (-0.2%) |  1.22 G ±0.3% (-98.8%) |
-| astro      | 324.60 G ±0.8% | 288.29 G ±0.5% (-11.2%) | 286.28 G ±0.4% (-0.7%) |
-| markdown   |  10.57 G ±0.0% |   9.49 G ±0.1% (-10.2%) |   9.19 G ±0.1% (-3.2%) |
-| monorepo   |  51.39 G ±0.0% |   51.19 G ±0.0% (-0.4%) | 46.05 G ±0.0% (-10.0%) |
-| sorting    |  12.18 G ±0.3% |   12.14 G ±0.7% (-0.4%) |  12.07 G ±0.6% (-0.6%) |
+| Scenario   |         0.83.0 |                 0.84.0 |                 0.85.0 |
+| ---------- | -------------: | ---------------------: | ---------------------: |
+| pre-commit |     0.16 G ±1% |     0.15 G ±1% (-1.1%) |     0.16 G ±1% (+2.2%) |
+| large-file |     0.23 G ±1% |     0.22 G ±1% (-3.2%) |     0.21 G ±1% (-2.3%) |
+| react      |   3.02 G ±0.0% |   2.77 G ±0.1% (-8.4%) |   2.65 G ±0.1% (-4.2%) |
+| vue        |   2.51 G ±0.1% |   2.32 G ±0.1% (-7.7%) |   2.23 G ±0.1% (-3.6%) |
+| angular    |   8.55 G ±0.0% |   7.78 G ±0.1% (-9.0%) |   7.39 G ±0.0% (-5.0%) |
+| svelte     | 101.47 G ±0.9% |  1.22 G ±0.3% (-98.8%) |   1.20 G ±0.3% (-1.2%) |
+| astro      | 289.32 G ±0.6% | 288.30 G ±0.5% (-0.4%) | 288.93 G ±0.5% (+0.2%) |
+| markdown   |   9.49 G ±0.0% |   9.18 G ±0.1% (-3.3%) |   9.20 G ±0.0% (+0.2%) |
+| monorepo   |  51.19 G ±0.0% | 46.04 G ±0.0% (-10.0%) |  43.55 G ±0.0% (-5.4%) |
+| sorting    |  12.13 G ±0.6% |  11.98 G ±0.4% (-1.3%) |  11.88 G ±0.5% (-0.8%) |
 
 Changes smaller than a few ± are noise: about 0% on large corpora Oxfmt formats in Rust, 1 to 2% on small ones (Node.js's startup), and up to 5% where Oxfmt hands files to Prettier.
 
